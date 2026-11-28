@@ -389,8 +389,8 @@ actor WorkerState {
         self.context = context
         closeWhenFinished = open.closeWhenFinished == true
         handoffStarted = false
-        projectID = open.projectID
-        projectName = open.projectName
+        self.projectID = projectID
+        self.projectName = projectName
         approvalMode = open.approvalMode
         asksBeforeScreen = open.asksBeforeScreen
         await modelChoice.set(
