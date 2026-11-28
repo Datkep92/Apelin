@@ -407,7 +407,7 @@ actor WorkerState {
             for await record in events {
                 await relay.relay(record.event)
                 if let failure = ContextOverflowHandoff.message(in: record.event) {
-                    await handoff(failure: failure, relay: relay)
+                    await self?.handoff(failure: failure, relay: relay)
                 }
                 if case let .finished(reason) = record.event {
                     await relay.flush()
