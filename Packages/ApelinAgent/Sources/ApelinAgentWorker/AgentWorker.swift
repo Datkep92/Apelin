@@ -296,6 +296,14 @@ actor WorkerState {
     private var relay: Task<Void, Never>?
     private var closeWhenFinished = false
     private var finished = false
+    /// Where a handoff can open the next chat, from the open the host made.
+    private var projectID: String?
+    private var projectName: String?
+    private var approvalMode: ApprovalMode = .confirm
+    private var asksBeforeScreen: Bool?
+    /// One context overflow per conversation: a handoff that fails is a
+    /// notice, not a second open that would take another child slot.
+    private var handoffStarted = false
 
     func open(_ open: AgentOpenRequest, taskID: TaskID, context: WorkerContext) async throws {
         guard session == nil, !opening else {
@@ -380,6 +388,11 @@ actor WorkerState {
         self.taskID = taskID
         self.context = context
         closeWhenFinished = open.closeWhenFinished == true
+        handoffStarted = false
+        projectID = open.projectID
+        projectName = open.projectName
+        approvalMode = open.approvalMode
+        asksBeforeScreen = open.asksBeforeScreen
         await modelChoice.set(
             provider: open.provider,
             model: open.model,
@@ -393,6 +406,9 @@ actor WorkerState {
         self.relay = Task { [weak self] in
             for await record in events {
                 await relay.relay(record.event)
+                if let failure = ContextOverflowHandoff.message(in: record.event) {
+                    await handoff(failure: failure, relay: relay)
+                }
                 if case let .finished(reason) = record.event {
                     await relay.flush()
                     await self?.runFinished(reason)
@@ -416,6 +432,41 @@ actor WorkerState {
             // service stopped. Sending it again — the same id — takes that
             // turn up where it stopped instead of losing it.
             _ = await session.resumeCutTurn(turn)
+        }
+    }
+
+    /// The context filled up in this conversation. Open another one in the
+    /// same project with the state that lives outside the model's context;
+    /// a notice on this task tells the reader where the work went. Only one
+    /// handoff is tried, so a refusal cannot take another child slot.
+    private func handoff(failure: String, relay: EventRelay) async {
+        guard !handoffStarted else { return }
+        handoffStarted = true
+        guard let session, let context, let projectID, let projectName else { return }
+        let choice = await modelChoice.current
+        let plan = await session.planState(nil)
+        let lastRequest = await session.pendingCutTurn()?.text
+        let request = ContextOverflowHandoff.request(
+            projectID: projectID,
+            projectName: projectName,
+            choice: choice,
+            approvalMode: approvalMode,
+            asksBeforeScreen: asksBeforeScreen,
+            failure: failure,
+            plan: plan,
+            lastRequest: lastRequest,
+        )
+        do {
+            _ = try await context.host.agentOpen(request)
+            await relay.relay(.notice(
+                title: "Continued in a new chat",
+                body: "This chat's context was too large. The new chat starts from the plan and the unfinished request.",
+            ))
+        } catch {
+            await relay.relay(.notice(
+                title: "Could not continue",
+                body: "A new chat could not be opened automatically. Start one and continue from the plan.",
+            ))
         }
     }
 

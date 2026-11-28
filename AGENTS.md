@@ -1150,7 +1150,23 @@ What `CHECKLIST.md` asked to be written down, and where the answer lives.
   in place of the summary — falls back to kwwk's own summary, where kwwk
   alone failed the compaction and, with the context full, the run ("context
   is too large and compaction failed: …"); a status, a transport failure, a
-  refusal and anything kwwk retries stay errors. Task events: `prompt`, `title` {text},
+  refusal and anything kwwk retries stay errors. A context that fills and
+  whose compaction fails is handed off by the worker itself
+  (`ContextOverflowHandoff`, 2026-11-28): on the `error` or failed
+  `compactionFinished` event whose message reads "context is too large …
+  compaction failed: compaction left N tokens … recovery target …", it calls
+  `context.host.agentOpen` with the same project, model choice, approval mode
+  and screen consent, no session ID, and a prompt made from that failure, the
+  plan (`AgentSession.planState(nil)`) and the cut short request
+  (`pendingCutTurn()?.text`) — not the old transcript that filled the
+  context; each part is bounded so the new chat cannot overflow in turn. A
+  notice on the old task says whether the new chat opened; one handoff per
+  conversation keeps a refusal from taking another child slot. The app takes
+  no part: the host's `AgentConversationRules.childOpen` still assigns the
+  child and rewrites mode and consent from the opener's entry. A refusal,
+  transport or HTTP failure, cancellation, quota or "no summary" does not
+  hand off — those stay errors, the empty summary still going to
+  `NativeCompactionFallback`. Task events: `prompt`, `title` {text},
   `projectNameSuggested` {name} (only a concrete project intent),
   `steer`, `queued` {id, text, attachments} (a message sent while a run
   goes, handed to the run as a steer and recorded as its `prompt` of the
