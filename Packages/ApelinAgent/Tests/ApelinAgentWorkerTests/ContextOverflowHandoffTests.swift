@@ -31,8 +31,8 @@ struct ContextOverflowHandoffTests {
             "compaction failed",
         ]
         for message in messages {
-            #expect(!ContextOverflowHandoff.isContextOverflow(message), message)
-            #expect(ContextOverflowHandoff.message(in: .error(message: message)) == nil, message)
+            #expect(!ContextOverflowHandoff.isContextOverflow(message), Comment(stringLiteral: message))
+            #expect(ContextOverflowHandoff.message(in: .error(message: message)) == nil, Comment(stringLiteral: message))
         }
     }
 
