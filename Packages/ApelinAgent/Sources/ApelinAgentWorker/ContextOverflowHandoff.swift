@@ -1,3 +1,4 @@
+import ApelinAgent
 import ApelinProtocol
 import Foundation
 
@@ -72,7 +73,7 @@ enum ContextOverflowHandoff {
         projectID: String,
         projectName: String,
         choice: SessionModelChoice.Choice,
-        approvalMode: ApprovalMode,
+        approvalMode: ApelinProtocol.ApprovalMode,
         asksBeforeScreen: Bool?,
         failure: String,
         plan: AgentPlan?,

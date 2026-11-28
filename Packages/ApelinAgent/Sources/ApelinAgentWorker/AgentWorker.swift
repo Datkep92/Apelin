@@ -299,7 +299,7 @@ actor WorkerState {
     /// Where a handoff can open the next chat, from the open the host made.
     private var projectID: String?
     private var projectName: String?
-    private var approvalMode: ApprovalMode = .confirm
+    private var approvalMode: ApelinProtocol.ApprovalMode = .confirm
     private var asksBeforeScreen: Bool?
     /// One context overflow per conversation: a handoff that fails is a
     /// notice, not a second open that would take another child slot.
