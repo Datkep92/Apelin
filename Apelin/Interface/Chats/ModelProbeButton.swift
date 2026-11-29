@@ -91,8 +91,9 @@ func configureModelProbeButton(
     button.accessibilityIdentifier = retryKey
     applyModelProbeState(to: button, model: model)
     var views: [UIView] = []
-    if selected {
-        let check = UIImageView(image: UIImage(systemName: "checkmark"))
+    let mark = selected ? UIImage(systemName: "checkmark") : nil
+    if let mark {
+        let check = UIImageView(image: mark)
         check.tintColor = .label
         views.append(check)
     }
@@ -100,6 +101,10 @@ func configureModelProbeButton(
     let stack = UIStackView(arrangedSubviews: views)
     stack.axis = .horizontal
     stack.spacing = 8
+    // A cell's accessory view is laid out with its own frame; a stack with no
+    // frame has zero width, so neither the test button nor the mark is drawn.
+    let width = 28 + (mark?.size.width ?? 0) + (mark == nil ? 0 : 8)
+    stack.frame = CGRect(x: 0, y: 0, width: width, height: 28)
     cell.accessoryView = stack
     cell.accessoryType = .none
 }
