@@ -45,6 +45,7 @@ func probeIndexPath(_ tag: Int) -> IndexPath {
 /// The cell for one row, drawn anew each time it lands: neither page reuses
 /// a cell, so two different rows never meet in the same view. Model and key
 /// rows get a test button; picking the row itself still works as before.
+@MainActor
 private func pickerCell(
     _ row: PickerRow,
     accounts: [AgentAccount]? = nil,
