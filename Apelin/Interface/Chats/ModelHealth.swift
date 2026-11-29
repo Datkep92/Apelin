@@ -1,11 +1,16 @@
 import ApelinProtocol
 import Foundation
 
-/// Tracks per-model health for the Model Health Check feature.
+/// What a model's test button shows, without exposing the private record.
+enum ModelProbeState: Equatable {
+    case idle, probing, healthy, unhealthy
+}
+
+/// Tracks per-model health: the last time a saved key answered for a model.
 ///
 /// Each model (identified by `ComposerModelSelection.retryKey`) has a status:
-/// - `.healthy` — last probe succeeded (HTTP 2xx)
-/// - `.unhealthy` — last probe failed (connection error, timeout, HTTP 4xx/5xx)
+/// - `.healthy` — the last probe with the saved key succeeded
+/// - `.unhealthy` — the last probe failed (bad key, timeout, HTTP error)
 /// - `.probing` — probe in progress
 ///
 /// Results survive app restarts (UserDefaults JSON).
@@ -43,6 +48,16 @@ final class ModelHealth: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return cache[retryKey]?.status
+    }
+
+    /// Current status of a model, in a form the interface can draw.
+    func state(for retryKey: String) -> ModelProbeState {
+        switch status(for: retryKey) {
+        case nil: .idle
+        case .probing: .probing
+        case .healthy: .healthy
+        case .unhealthy: .unhealthy
+        }
     }
 
     /// Whether a model is excluded from automatic fallback lists.

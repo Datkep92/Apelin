@@ -278,7 +278,7 @@ What `CHECKLIST.md` asked to be written down, and where the answer lives.
   `crashOpen`, `crashSymbolicate`; `confirmLoaded`, `confirmLoadedAttach`, `captureScreen`,
   `readUITree`, `uiAction`; `agentOpen`, `agentPrompt`, `agentSteer`,
   `agentAbort`, `agentRewind`, `agentCompact`, `agentPlan`, `agentApprove`, `agentAttach`, `agentList`, `agentClose`,
-  `agentRunCode`, `agentCredentialImport`, `agentAccountList`, `agentSkillList`, `agentAPIConfiguration`, `agentModelList`, `agentModelActivate`, `agentSignIn`,
+  `agentRunCode`, `agentCredentialImport`, `agentAccountList`, `agentSkillList`, `agentAPIConfiguration`, `agentModelList`, `agentModelActivate`, `agentModelProbe`, `agentSignIn`,
   `agentSignInRespond`, `agentSignInCancel`, `agentSignOut`; `toolHostOpen`, `toolHostClose`,
   `toolHostCall`;
   `gitStatus`, `gitDiff`, `gitStage`, `gitUnstage`, `gitCommit`, `gitInit`,
@@ -1835,8 +1835,13 @@ What `CHECKLIST.md` asked to be written down, and where the answer lives.
   OAuth has no editable key, endpoint or custom-model controls. After OAuth,
   users only select enabled models; Copilot applies the selected IDs' policy
   opt-ins before saving, and a refusal does not silently count as activation.
-  `agentModelList` and `agentModelActivate` are app-only operations forwarded
-  to the credential worker. `agentAPIConfiguration` is also app-only: the explicit
+  `agentModelList`, `agentModelActivate` and `agentModelProbe` are app-only
+  operations forwarded to the credential worker. The last one answers only
+  `healthy: Bool`: it verifies one model with that configuration's saved key
+  and a twelve-second deadline, so neither the key nor the provider's reply
+  reaches the app; a timeout or a refusal is red, not an error dialog. Every
+  test button and the sidebar's health check use it. `agentAPIConfiguration` is
+  also app-only: the explicit
   Edit Configuration form receives the stored API key and endpoint in a direct
   reply, keeps the key secure while editing, and prefills every saved field.
   Account lists and task events remain secret-free; the console refuses this
@@ -1933,8 +1938,10 @@ What `CHECKLIST.md` asked to be written down, and where the answer lives.
   configuration, one absent keeps the name it already had, and an id that
   is no configuration of `provider` is refused `badRequest` before the task
   is accepted. `agentAPIConfiguration`, `agentModelList`,
-  `agentModelActivate` and `agentSignOut` take the same `profileID`, and
-  `agentSignOut` deletes only that configuration's item. `EnabledModels`
+  `agentModelActivate`, `agentModelProbe` and `agentSignOut` take the same
+  `profileID`, so a probe never falls back to the provider-wide key when the
+  row belongs to an added configuration. `agentSignOut` deletes only that
+  configuration's item. `EnabledModels`
   keeps enabled, custom and hidden IDs per `AgentAccount.id`, so two keys
   pick their models apart; the provider-wide key a single sign-in wrote is
   read for the provider's own configuration and cleared with it. A session

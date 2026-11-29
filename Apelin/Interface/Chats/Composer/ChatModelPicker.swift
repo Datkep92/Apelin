@@ -34,9 +34,24 @@ private enum PickerRow: Equatable {
     }
 }
 
+func probeTag(_ indexPath: IndexPath) -> Int {
+    indexPath.section * 10_000 + indexPath.row
+}
+
+func probeIndexPath(_ tag: Int) -> IndexPath {
+    IndexPath(row: tag % 10_000, section: tag / 10_000)
+}
+
 /// The cell for one row, drawn anew each time it lands: neither page reuses
-/// a cell, so two different rows never meet in the same view.
-private func pickerCell(_ row: PickerRow) -> UITableViewCell {
+/// a cell, so two different rows never meet in the same view. Model and key
+/// rows get a test button; picking the row itself still works as before.
+private func pickerCell(
+    _ row: PickerRow,
+    accounts: [AgentAccount]? = nil,
+    action: Selector? = nil,
+    target: Any? = nil,
+    tag: Int = 0,
+) -> UITableViewCell {
     let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
     var content = UIListContentConfiguration.subtitleCell()
     content.secondaryTextProperties.color = .secondaryLabel
@@ -52,11 +67,23 @@ private func pickerCell(_ row: PickerRow) -> UITableViewCell {
         content.imageProperties.reservedLayoutSize = CGSize(width: 29, height: 29)
         cell.accessoryType = .disclosureIndicator
         cell.accessibilityTraits = .button
-    case let .model(_, model, detail, picked):
+    case let .model(index, model, detail, picked):
         content.text = model
         content.secondaryText = detail
         content.textProperties.numberOfLines = 0
-        cell.accessoryType = picked ? .checkmark : .none
+        if let account = accounts?[index], let action {
+            configureModelProbeButton(
+                in: cell,
+                retryKey: ModelProbe.retryKey(account: account, model: model),
+                model: model,
+                selected: picked,
+                tag: tag,
+                target: target,
+                action: action,
+            )
+        } else {
+            cell.accessoryType = picked ? .checkmark : .none
+        }
         cell.accessibilityTraits = picked ? [.button, .selected] : [.button]
     case let .modelKeys(model, _, detail, picked):
         content.text = model
@@ -64,11 +91,23 @@ private func pickerCell(_ row: PickerRow) -> UITableViewCell {
         content.textProperties.numberOfLines = 0
         cell.accessoryType = .disclosureIndicator
         cell.accessibilityTraits = picked ? [.button, .selected] : [.button]
-    case let .key(_, name, detail, picked):
+    case let .key(index, name, detail, picked):
         content.text = name
         content.secondaryText = detail
         content.textProperties.numberOfLines = 0
-        cell.accessoryType = picked ? .checkmark : .none
+        if let account = accounts?[index], let action {
+            configureModelProbeButton(
+                in: cell,
+                retryKey: ModelProbe.retryKey(account: account, model: name),
+                model: name,
+                selected: picked,
+                tag: tag,
+                target: target,
+                action: action,
+            )
+        } else {
+            cell.accessoryType = picked ? .checkmark : .none
+        }
         cell.accessibilityTraits = picked ? [.button, .selected] : [.button]
     case .empty:
         content.text = String(localized: "No Results")
@@ -192,8 +231,15 @@ final class ChatModelPickerController: TableController, UISearchResultsUpdating 
     private lazy var dataSource = TableDataSource<Section, String, PickerRow>(
         tableView: tableView,
         identifier: { $0.id },
-    ) { _, _, row in
-        pickerCell(row)
+    ) { [weak self] _, indexPath, row in
+        guard let self else { return pickerCell(row) }
+        return pickerCell(
+            row,
+            accounts: self.accounts,
+            action: #selector(self.testModel(_:)),
+            target: self,
+            tag: probeTag(indexPath),
+        )
     }
 
     init(accounts: [AgentAccount], selected: ComposerModelSelection?, onPickModel: ((ComposerModelSelection) -> Void)? = nil) {
@@ -396,6 +442,19 @@ final class ChatModelPickerController: TableController, UISearchResultsUpdating 
         }
     }
 
+    /// Test one model with the key saved in its account. The button is an
+    /// accessory view, so the row's own tap is still free to pick the model.
+    @objc private func testModel(_ sender: UIButton) {
+        let indexPath = probeIndexPath(sender.tag)
+        guard case let .model(index, model, _, _) = dataSource.value(at: indexPath) else { return }
+        let account = accounts[index]
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await ModelProbe.run(account: account, model: model, from: self)
+            applyModelProbeState(to: sender, model: model)
+        }
+    }
+
     /// The reader's model: the composer sends with it from now on, and the
     /// sheet closes over the message it was opened from.
     private func pick(_ model: String, in account: AgentAccount) {
@@ -422,8 +481,15 @@ private final class ChatModelListController: TableController {
     private lazy var dataSource = TableDataSource<Int, String, PickerRow>(
         tableView: tableView,
         identifier: { $0.id },
-    ) { _, _, row in
-        pickerCell(row)
+    ) { [weak self] _, indexPath, row in
+        guard let self else { return pickerCell(row) }
+        return pickerCell(
+            row,
+            accounts: self.accounts,
+            action: #selector(self.testModel(_:)),
+            target: self,
+            tag: probeTag(indexPath),
+        )
     }
 
     init(
@@ -480,6 +546,17 @@ private final class ChatModelListController: TableController {
             break
         }
     }
+
+    @objc private func testModel(_ sender: UIButton) {
+        let indexPath = probeIndexPath(sender.tag)
+        guard case let .model(index, model, _, _) = dataSource.value(at: indexPath) else { return }
+        let account = accounts[index]
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await ModelProbe.run(account: account, model: model, from: self)
+            applyModelProbeState(to: sender, model: model)
+        }
+    }
 }
 
 /// The configurations that can serve one model, pushed over its page: a
@@ -496,8 +573,22 @@ private final class ChatModelKeyController: TableController {
     private lazy var dataSource = TableDataSource<Int, String, PickerRow>(
         tableView: tableView,
         identifier: { $0.id },
-    ) { _, _, row in
-        pickerCell(row)
+    ) { [weak self] _, indexPath, row in
+        guard let self else { return pickerCell(row) }
+        let cell = pickerCell(row)
+        if case let .key(index, _, _, picked) = row {
+            let account = self.accounts[index]
+            configureModelProbeButton(
+                in: cell,
+                retryKey: ModelProbe.retryKey(account: account, model: self.model),
+                model: self.model,
+                selected: picked,
+                tag: probeTag(indexPath),
+                target: self,
+                action: #selector(self.testModel(_:)),
+            )
+        }
+        return cell
     }
 
     init(
@@ -540,5 +631,17 @@ private final class ChatModelKeyController: TableController {
         tableView.deselectRow(at: indexPath, animated: true)
         guard case let .key(accountIndex, _, _, _) = dataSource.value(at: indexPath) else { return }
         onPick(accounts[accountIndex], model)
+    }
+
+    @objc private func testModel(_ sender: UIButton) {
+        let indexPath = probeIndexPath(sender.tag)
+        guard case let .key(index, _, _, _) = dataSource.value(at: indexPath) else { return }
+        let account = accounts[index]
+        let model = self.model
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await ModelProbe.run(account: account, model: model, from: self)
+            applyModelProbeState(to: sender, model: model)
+        }
     }
 }

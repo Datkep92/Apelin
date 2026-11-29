@@ -396,6 +396,29 @@ public actor AccountDesk {
         }
     }
 
+    /// Probes one model with the key saved for `request.profileID`. Unlike
+    /// model activation this waits for one answer, not a task; a provider
+    /// that answers is green, one that fails or times out is red. No key,
+    /// response body or request header goes back to the app.
+    public func probeModel(_ request: AgentModelProbeRequest) async throws -> AgentModelProbeResponse {
+        let model = request.model
+        guard !model.isEmpty, model.count <= 256, !model.contains(where: \.isNewline) else {
+            throw ApelinError(.badRequest, "Enter a valid model ID.")
+        }
+        let storeID = try Self.storeID(request.provider, request.profileID)
+        guard let credentials = try await store.credentials(for: storeID) else {
+            throw ApelinError(.notFound, "Sign in to the provider first.")
+        }
+        do {
+            try await Self.withDeadline(12) {
+                try await verifyKey(request.provider, credentials, model)
+            }
+            return AgentModelProbeResponse(healthy: true)
+        } catch {
+            return AgentModelProbeResponse(healthy: false)
+        }
+    }
+
     private func clear(_ run: SignInRun) {
         if running === run {
             running = nil

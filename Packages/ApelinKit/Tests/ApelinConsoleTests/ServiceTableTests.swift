@@ -175,6 +175,8 @@ final class ServiceTableTests: XCTestCase {
             return Row(reply: AgentModelListResponse(models: ["example"])) { _ = try await $0.agentModelList(provider: .anthropic) }
         case .agentModelActivate:
             return Row(reply: TaskHandle(taskID: id, kind: .signIn)) { _ = try await $0.agentModelActivate(provider: .anthropic, models: ["example"]) }
+        case .agentModelProbe:
+            return Row(reply: AgentModelProbeResponse(healthy: true)) { _ = try await $0.agentModelProbe(provider: .anthropic, model: "example") }
         case .agentSignInRespond:
             return Row(reply: ack) { try await $0.agentSignInRespond(taskID: id, fields: [.apiKey: "key"]) }
         case .agentSignInCancel:

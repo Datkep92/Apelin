@@ -193,9 +193,28 @@ final class ModelActivationController: TableController, UISearchResultsUpdating 
         content.text = model
         content.textProperties.numberOfLines = 0
         cell.contentConfiguration = content
-        cell.accessoryType = row.selected ? .checkmark : .none
+        configureModelProbeButton(
+            in: cell,
+            retryKey: ModelProbe.retryKey(account: account, model: model),
+            model: model,
+            selected: row.selected,
+            tag: probeTag(indexPath),
+            target: self,
+            action: #selector(testModel(_:)),
+        )
         cell.accessibilityTraits = row.selected ? [.button, .selected] : [.button]
         return cell
+    }
+
+    /// Test the model with the key this configuration saved. The cell's own
+    /// tap still toggles whether the model is enabled.
+    @objc private func testModel(_ sender: UIButton) {
+        guard let model = dataSource.itemIdentifier(for: probeIndexPath(sender.tag)) else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await ModelProbe.run(account: self.account, model: model, from: self)
+            applyModelProbeState(to: sender, model: model)
+        }
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {

@@ -353,6 +353,25 @@ public struct AgentModelActivateRequest: OperationRequest {
     }
 }
 
+/// One model probed against a saved configuration. The key stays inside the
+/// account worker; only the yes/no answer crosses back to the app.
+public struct AgentModelProbeRequest: OperationRequest {
+    public typealias Response = AgentModelProbeResponse
+    public static let operation = AppOperation.agentModelProbe
+    public var provider: AgentProvider
+    public var model: String
+    /// The configuration holding the key; nil is the provider's first.
+    public var profileID: String?
+    public init(provider: AgentProvider, model: String, profileID: String? = nil) {
+        self.provider = provider; self.model = model; self.profileID = profileID
+    }
+}
+
+public struct AgentModelProbeResponse: Codable, Sendable {
+    public var healthy: Bool
+    public init(healthy: Bool) { self.healthy = healthy }
+}
+
 /// Starts a sign-in: a task of kind `signIn`, read with `agentAttach`.
 /// Its events are `deviceCode` {code, verificationURL, pageHoldsCode},
 /// `authorize` {url, acceptsCallbackURL} or `input` {fields: [{key,
@@ -459,6 +478,12 @@ public extension ApelinService {
 
     func agentModelActivate(provider: AgentProvider, models: [String], profileID: String? = nil) async throws -> TaskHandle {
         try await send(AgentModelActivateRequest(provider: provider, models: models, profileID: profileID))
+    }
+
+    /// Probes one model with the saved configuration. Only a yes/no answer
+    /// comes back; the key and the provider's response stay in the worker.
+    func agentModelProbe(provider: AgentProvider, model: String, profileID: String? = nil) async throws -> AgentModelProbeResponse {
+        try await send(AgentModelProbeRequest(provider: provider, model: model, profileID: profileID))
     }
 
     func agentSignIn(

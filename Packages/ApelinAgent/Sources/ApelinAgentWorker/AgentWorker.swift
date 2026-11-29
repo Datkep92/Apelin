@@ -192,6 +192,10 @@ public enum AgentWorker {
                 try await accounts.activateModels(query, taskID: taskID, reporter: SignInReporter(context: context))
                 return TaskHandle(taskID: taskID, kind: .signIn)
             }
+        case .agentModelProbe:
+            await WorkerMain.serve(AgentModelProbeRequest.self, request) { query in
+                try await accounts.probeModel(query)
+            }
         case .agentSignIn:
             await WorkerMain.serve(AgentSignInRequest.self, request) { signIn in
                 guard let taskID = request.taskID else {

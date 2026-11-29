@@ -461,37 +461,15 @@ final class SidebarController: UIViewController {
     }
 
     private func probeModel(account: AgentAccount, model: String) async -> (Bool, String?) {
-        guard let baseURL = account.baseURL,
-              let url = URL(string: "\(baseURL)/chat/completions")
-        else { return (false, "Invalid base URL") }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.httpBody = try? JSONSerialization.data(
-            withJSONObject: ["model": model, "max_tokens": 1, "messages": []],
-        )
-        request.timeoutInterval = 5
-
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return (false, "Invalid response") }
-            let healthy = (200..<300).contains(http.statusCode)
-            return (healthy, healthy ? nil : "HTTP \(http.statusCode)")
-        } catch let error as NSError {
-            let msg: String
-            if error.domain == NSURLErrorDomain {
-                switch error.code {
-                case NSURLErrorTimedOut: msg = "Timeout"
-                case NSURLErrorNotConnectedToInternet: msg = "No internet"
-                case NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost: msg = "Cannot connect"
-                default: msg = "Network error"
-                }
-            } else {
-                msg = error.localizedDescription
-            }
-            return (false, msg)
+            let reply = try await ApelinService.app.agentModelProbe(
+                provider: account.provider,
+                model: model,
+                profileID: account.profileID,
+            )
+            return (reply.healthy, reply.healthy ? nil : "The provider did not accept this model")
+        } catch {
+            return (false, error.readableMessage)
         }
     }
 
