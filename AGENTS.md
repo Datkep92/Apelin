@@ -3,12 +3,13 @@
 > **Khởi động nhanh — đọc mấy dòng này trước khi mở tài liệu dài.** Đây chỉ là
 > tóm tắt; nếu khác `CA_NHAN_HOA.md` ▸ §9 và handoff `active` thì hai nguồn đó thắng.
 >
-> - Máy đang chạy **0.4.109 / build 296**. Bản **0.4.111 / build 295** đã đẩy CI
->   (`ce39b9d`, tài liệu `bd22de5`), **chờ kết quả CI** — không tag/cài trước khi xanh.
-> - Việc đang sửa: nút Thử báo đỏ sai khi gặp lỗi 500 tạm; đã đổi để chính sách thử
->   lại thấy lỗi rồi thử lại.
+> - Máy đang chạy **0.4.109**. Bản **0.4.112** bị CI đỏ ở bài kiểm đăng nhập
+>   (bài cũ chờ đúng hai ô, giờ có thêm ô Image model); đã sửa bài kiểm, bump
+>   **0.4.113 / build 297**, đang đẩy lại CI — không tag/cài trước khi xanh.
+> - Việc đang sửa: agent tạo ảnh trong phiên chat dùng đúng tên model ảnh đã
+>   lưu; không đổi OpenRouter hay phần xin phép.
 > - Kế tiếp: CI đỏ → đọc log job lỗi, sửa gốc, bump/push ngay; CI xanh → tag,
->   Release, đối chiếu checksum, cài, rồi nhờ Sếp bấm Thử một model đang dùng.
+>   Release, đối chiếu checksum, cài, rồi nhờ Sếp thử tạo ảnh trong phiên chat.
 > - Đọc nhanh: `file_grep` mẫu `^## 9\.` trong `CA_NHAN_HOA.md`, rồi đọc từ dòng đó
 >   tới hết; xem thêm handoff `active`. Không đọc cả file.
 > - Luật làm việc: skill `sep-working-rules`. Quyết định cũ ở

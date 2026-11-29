@@ -820,7 +820,8 @@ struct AccountDeskTests {
     }
 
     /// The keys kwwk's CLI asks for beyond the first four: OpenAI's and
-    /// Google's, each with its own default endpoint as the label.
+    /// Google's, each with its own default endpoint as the label. OpenAI also
+    /// offers the optional image model, which is not part of the key itself.
     @Test
     func `OpenAI's and Google's keys are stored under kwwk's ids with their endpoints as labels`() async throws {
         let store = DeliveredCredentialSource()
@@ -832,12 +833,18 @@ struct AccountDeskTests {
             let recorder = SignInRecorder()
             try await desk.start(AgentSignInRequest(provider: provider), taskID: TaskID("k-\(id)"), reporter: recorder.reporter)
             try await recorder.waitFor { !$0.events.isEmpty }
-            guard case let .array(fields)? = recorder.events.first?.payload?["fields"], fields.count == 2 else {
+            let expectedFields = provider == .openAI ? 3 : 2
+            guard case let .array(fields)? = recorder.events.first?.payload?["fields"], fields.count == expectedFields else {
                 Issue.record("\(provider) asked for \(String(describing: recorder.events.first?.payload))")
                 continue
             }
             #expect(fields[1]["key"] == .string("baseUrl"))
             #expect(fields[1]["defaultValue"] == .string("https://\(host)"))
+            if provider == .openAI {
+                #expect(fields[2]["key"] == .string("imageModel"))
+                #expect(fields[2]["required"] == .bool(false))
+                #expect(fields[2]["placeholder"] == .string("gpt-image-1"))
+            }
             try await desk.respond(AgentSignInRespondRequest(taskID: TaskID("k-\(id)"), fields: [.apiKey: "key-SECRET"]))
             try await recorder.waitFor { $0.state != nil }
             #expect(recorder.state == .succeeded)
