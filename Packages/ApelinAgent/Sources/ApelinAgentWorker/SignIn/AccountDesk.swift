@@ -411,7 +411,7 @@ public actor AccountDesk {
         }
         do {
             try await Self.withDeadline(12) {
-                try await verifyKey(request.provider, credentials, model)
+                try await self.verifyKey(request.provider, credentials, model)
             }
             return AgentModelProbeResponse(healthy: true)
         } catch {
