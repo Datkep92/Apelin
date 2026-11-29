@@ -40,19 +40,60 @@ struct DeepSeekProviderTests {
     }
 
     @Test
-    func `unknown IDs, text models and unrelated endpoints are not granted vision`() async throws {
+    func `official DeepSeek unknown and text-only models stay text-only`() async throws {
+        for id in ["deepseek-v4-pro", "unknown-model"] {
+            let source = DeliveredCredentialSource([CredentialProviderID.openAICompatible:
+                    OAuthCredentials(access: "key", refresh: "", expires: .max, extras: ["baseUrl": .string("https://api.deepseek.com")])])
+            let resolved = try await ProviderResolver.resolve(.openAICompatible(model: id), credentials: source)
+            #expect(resolved.model.input == [.text])
+        }
+    }
+
+    @Test
+    func `unofficial compatible endpoints keep images even with DeepSeek-looking IDs`() async throws {
         for (base, id) in [
-            ("https://api.deepseek.com", "deepseek-v4-pro"),
-            ("https://api.deepseek.com", "unknown-model"),
             ("https://api.deepseek.com.example.org/v1", "deepseek-flash"),
             ("https://example.org/v1", "deepseek-flash"),
+            ("https://llm.example.invalid", "hy4-flash-free"),
         ] {
             let source = DeliveredCredentialSource([CredentialProviderID.openAICompatible:
                     OAuthCredentials(access: "key", refresh: "", expires: .max, extras: ["baseUrl": .string(base)])])
             let resolved = try await ProviderResolver.resolve(.openAICompatible(model: id), credentials: source)
-            #expect(resolved.model.input == [.text])
+            #expect(resolved.model.input == [.text, .image])
             #expect(resolved.model.baseURL == base)
         }
+    }
+
+    @Test
+    func `custom compatible model sends images to its own endpoint`() async throws {
+        let base = "https://llm.example.invalid"
+        let key = OAuthCredentials(access: "key", refresh: "", expires: .max, extras: ["baseUrl": .string(base)])
+        let source = DeliveredCredentialSource([CredentialProviderID.openAICompatible: key])
+        let resolved = try await ProviderResolver.resolve(.openAICompatible(model: "hy4-flash-free"), credentials: source)
+        let image = ImageContent(data: Self.png, mimeType: "image/png")
+        let context = Context(messages: [
+            .user(UserMessage(content: [.text(TextContent(text: "Read this screenshot.")), .image(image)])),
+            .assistant(fauxAssistantMessage(blocks: [fauxToolCall(name: "capture", arguments: [:], id: "capture-2")], stopReason: .toolUse)),
+            .toolResult(ToolResultMessage(toolCallId: "capture-2", toolName: "capture", content: [.image(image)])),
+            .user(UserMessage(text: "Compare them.")),
+        ])
+        let client = ImageRequestCapture()
+        let auth = try #require(try await resolved.authResolver?(resolved.model, nil))
+        let provider = OpenAICompletionsProvider(client: client, defaultAPIKey: "another-account-key")
+        let stream = provider.stream(model: resolved.model, context: context, options: StreamOptions(maxTokens: 32, resolvedAuth: auth, verbose: false))
+        for await _ in stream {}
+        #expect(await stream.result().stopReason == .stop)
+        let request = try #require(await client.request)
+        #expect(request.url.absoluteString == base + "/v1/chat/completions")
+        #expect(request.headers["Authorization"] == "Bearer key")
+        let data = try #require(request.body)
+        let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let messages = try #require(root["messages"] as? [[String: Any]])
+        let images = messages.flatMap { $0["content"] as? [[String: Any]] ?? [] }
+            .filter { $0["type"] as? String == "image_url" }
+        #expect(images.count == 2)
+        #expect(!String(decoding: data, as: UTF8.self).contains("image omitted"))
+        #expect(root["model"] as? String == "hy4-flash-free")
     }
 
     @Test(arguments: [CredentialProviderID.deepSeek, CredentialProviderID.openAICompatible])

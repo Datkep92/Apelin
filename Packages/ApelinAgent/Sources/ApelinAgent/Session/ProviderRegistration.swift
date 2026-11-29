@@ -27,10 +27,19 @@ public enum ProviderRegistration {
         guard storeID == CredentialProviderID.openAICompatible else {
             return resolved
         }
+        let official = DeepSeekProvider.isOfficial(credentials)
+        var model = official
+            ? DeepSeekProvider.applyingCatalog(to: resolved.model)
+            : resolved.model
+        // Uncatalogued endpoints register as text-only. Their model decides
+        // whether images work; do not drop them before the request is sent.
+        if !official && !model.input.contains(.image) {
+            model.input.append(.image)
+        }
         // The registry's transport is shared. Bind the key to this resolution
         // so another account verification cannot replace an in-flight key.
         return ResolvedAuth(
-            model: DeepSeekProvider.isOfficial(credentials) ? DeepSeekProvider.applyingCatalog(to: resolved.model) : resolved.model,
+            model: model,
             modelLabel: resolved.modelLabel,
             authResolver: { _, _ in ResolvedProviderAuth(token: credentials.access, scheme: .bearer) },
             providerSlots: resolved.providerSlots,
