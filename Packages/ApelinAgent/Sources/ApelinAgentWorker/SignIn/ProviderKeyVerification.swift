@@ -34,7 +34,10 @@ public enum ProviderKeyVerification {
                     // button stays a short check, unlike a conversation.
                     let retry = ProviderRetryPolicy(maxAttempts: 3, baseDelayMs: 500, maxRetryDelayMs: 2_000)
                     func ask(maxTokens: Int) async throws -> AssistantMessage {
-                        try await complete(
+                        // The convenience `complete` throws before a retry policy
+                        // can classify the failure. Drain the stream here so the
+                        // policy sees the provider failure and can try again.
+                        let stream = try await KWWKAI.stream(
                             model: requestModel,
                             context: Context(messages: [.user(UserMessage(text: "Reply with OK."))]),
                             options: StreamOptions(
@@ -45,6 +48,8 @@ public enum ProviderKeyVerification {
                                 verbose: false,
                             ),
                         )
+                        for await _ in stream {}
+                        return await stream.result()
                     }
                     var response = try await retry.complete(cancellation: cancellation) { try await ask(maxTokens: 128) }
                     try Task.checkCancellation()
