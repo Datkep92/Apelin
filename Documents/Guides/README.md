@@ -16,8 +16,9 @@ Thư mục này là tài liệu chi tiết để hiểu nhanh dự án Apelin fo
 10. [Cá nhân hoá/fork](10-personalization.md)
 11. [Quy tắc phát triển](11-development-rules.md)
 12. [Quy trình build (GitHub Actions)](12-build-process.md)
+13. [Quyết định thiết kế](DECISIONS.md) — nguyên văn phần `## Decisions` vừa tách từ `AGENTS.md`.
 
 Tài liệu chung thêm:
 - [ARCHITECTURE.md](../../ARCHITECTURE.md) — bản đồ tổng quan root-level.
 - [CA_NHAN_HOA.md](../../CA_NHAN_HOA.md) — lịch sử cá nhân hoá/fix và cách build.
-- `AGENTS.md` — quy tắc cho agent/tooling trên repo Apelin.
+- `AGENTS.md` — giờ chỉ là tóm tắt + quy tắc; phần quyết định nằm ở [DECISIONS.md](DECISIONS.md).

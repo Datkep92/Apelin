@@ -2,10 +2,10 @@
 
 状态：owner 第三轮批注已并入（§15 末尾列出改动）。日期：2026-10-16。
 
-**现状（2026-10-17）**：数据层已完成——A0、A1、A2、B、D1、C、F、G、H 和 I 的后端都在 main 上，由 console 无界面驱动，在 iOS 26.4 和 iOS 27.0.1 两台 roothide iPhone vphone 上实测通过（`Documents/Research/Device-Validation.md`）。E（界面）尚未开始，起点见 `Documents/Plan/Handoff.md`。下文以 **[现状]** 标出与计划不同或已完成的地方；其余文字保留为当初的计划。实际的设计决定以 `AGENTS.md` ▸ Decisions 为准。
+**现状（2026-10-17）**：数据层已完成——A0、A1、A2、B、D1、C、F、G、H 和 I 的后端都在 main 上，由 console 无界面驱动，在 iOS 26.4 和 iOS 27.0.1 两台 roothide iPhone vphone 上实测通过（`Documents/Research/Device-Validation.md`）。E（界面）尚未开始，起点见 `Documents/Plan/Handoff.md`。下文以 **[现状]** 标出与计划不同或已完成的地方；其余文字保留为当初的计划。实际的设计决定以 `Documents/Guides/DECISIONS.md` 为准。
 
 依据：
-- `AGENTS.md` ▸ Decisions ▸ Product（2026-10-16 拍板）
+- `Documents/Guides/DECISIONS.md` ▸ Product（2026-10-16 拍板）
 - 前期调研四份：工具链与 SDK、kwwk、打包安装、调试与 IDE 范围
 - 设备端实测：2026-10-16 的工具链 spike（报告已删除，被下面两份取代）；`Documents/Research/2026-10-17-Toolchain-Retarget.md`（设备端改造）、`Documents/Research/Device-Validation.md`（产品链路）
 
@@ -73,7 +73,7 @@ apelind (root, 按需拉起)                瘦 proxy：鉴权、转发，不链
 - 分层照 iGhostVT 的 `ighostvtd` / `ighostvtd-io`。[调研]
 - 构建、环境准备和 agent 以 mobile 身份运行；安装、respring 兜底、受保护文件访问走封闭操作。proxy、会话宿主与 root 日志 helper 都只用系统库，归档、icli 等第三方依赖放在 mobile 工作进程里。子进程避开 proxy 的 launchd 内存配置，不等于免受系统内存压力和 jetsam，必须实测。
 - **生命周期（owner 2026-10-16 决定）**：apelind 按需拉起，不用 `KeepAlive` / `RunAtLoad`。有工作就不退出：任一构建、环境任务、PTY、agent 会话、安装事务或已连接的 app 存在时，proxy 和会话宿主都保持运行；全部结束且没有连接后空闲一段时间再退出。app 被杀不算没有工作，agent 和构建照常跑完。宿主退出前把任务记录落盘，下次被拉起时恢复可重做的阶段；系统重启后不主动拉起，等 app 下次连接时恢复。A0 把现有 launchd plist 从 `KeepAlive` + `RunAtLoad` 改回按需，并验证"有工作不退、空闲才退"在两套 vphone 上成立。
-- 每加一个操作，就同时改 `Shared/Protocol/AppProtocol.swift`、daemon 的 switch 和 `AGENTS.md` ▸ Decisions 的列表。
+- 每加一个操作，就同时改 `Shared/Protocol/AppProtocol.swift`、daemon 的 switch 和 `Documents/Guides/DECISIONS.md` 的列表。
 
 **里程碑 1 要加的操作**（都是数据，没有一个是 `exec(path, argv)`）
 
@@ -93,7 +93,7 @@ apelind (root, 按需拉起)                瘦 proxy：鉴权、转发，不链
 | agent | `agentOpen`、`agentPrompt`、`agentSteer`、`agentAbort`、`agentApprove`、`agentAttach`、`agentList`、`agentClose` |
 | 代理工具扩展 | `toolHostOpen{id}`、`toolHostClose{sessionID}` |
 
-**[现状]** 实际的封闭操作列表比上表多（`approvalDigestState`、`confirmLoadedAttach`、`crashSymbolicate`、`agentRunCode`、`agentCredentialImport`、`toolHostCall`、git 等），以 `AGENTS.md` ▸ Decisions ▸ The wire 为准。
+**[现状]** 实际的封闭操作列表比上表多（`approvalDigestState`、`confirmLoadedAttach`、`crashSymbolicate`、`agentRunCode`、`agentCredentialImport`、`toolHostCall`、git 等），以 `Documents/Guides/DECISIONS.md` ▸ The wire 为准。
 
 **[设计] 连接边界**：保持 `AGENTS.md` 的“No CLI”：只有 app 是 apelind 的公共 XPC peer。`apelin-agent`、`apelin-build`、`apelin-environment` 和诊断/扩展工作进程仅通过宿主创建并继承的 socketpair/管道通信，不加入 `clientPaths`，不为接入 root proxy 配发客户端 entitlement。宿主按它启动时登记的角色和会话识别调用方，忽略请求中自报的角色；子进程关闭无关继承 fd。
 

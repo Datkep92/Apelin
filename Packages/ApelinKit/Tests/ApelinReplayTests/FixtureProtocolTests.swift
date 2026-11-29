@@ -16,7 +16,7 @@ import XCTest
 /// event payload (`BuildArtifact`, `ProjectDiagnostic`, `InstallResult`,
 /// `ConfirmLoadedResponse`) it is read the same way; the other payloads are
 /// written by hand in their producers as JSON, and `Self.shapes` holds what
-/// those write (AGENTS.md ▸ Decisions lists them).
+/// those write (Documents/Guides/DECISIONS.md lists them).
 final class FixtureProtocolTests: XCTestCase {
     /// Recordings whose task was still open when the capture ended, and why.
     private static let stillOpen: [String: String] = [

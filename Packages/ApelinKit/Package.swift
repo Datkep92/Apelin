@@ -4,7 +4,7 @@
 // Apelin.xcodeproj and tested on the Mac with `swift test` (`make harness`).
 //
 // Which binary links what is decided in the xcodeproj and written down in
-// AGENTS.md ▸ Decisions ▸ Process layout. The rule this manifest carries:
+// Documents/Guides/DECISIONS.md ▸ Process layout. The rule this manifest carries:
 // ApelinCore and ApelinProtocol link into the root processes (apelind, its
 // session host and apelin-log-reader), so they depend on nothing but the
 // system — no package dependency, ever. `make harness` checks it. A

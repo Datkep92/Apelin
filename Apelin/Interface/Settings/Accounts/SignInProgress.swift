@@ -3,7 +3,7 @@ import ApelinProtocol
 import Foundation
 
 /// What a sign-in task has asked for so far, read from its events
-/// (AGENTS.md ▸ Decisions ▸ Agent sign-in). Only the latest ask matters:
+/// (Documents/Guides/DECISIONS.md ▸ Agent sign-in). Only the latest ask matters:
 /// a flow asks once, then waits for the user or ends.
 struct SignInProgress {
     struct KeyField: Equatable {

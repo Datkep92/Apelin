@@ -4,7 +4,7 @@ Milestone 1's data layer is done: every operation exists, is tested on the
 Mac and is driven headless through the console. The UI is Irisin's split
 navigation with the project's conversations in the sidebar (`AGENTS.md` ▸
 The root). This page is where the UI phase starts. The plan is `Milestone-1.md` (§10 for the UI); process
-layout, wire and rules are in `AGENTS.md` ▸ Decisions, which wins when this
+layout, wire and rules are in `Documents/Guides/DECISIONS.md`, which wins when this
 page and it disagree.
 
 ## What the UI calls

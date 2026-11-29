@@ -4,7 +4,7 @@ import Foundation
 // session host as mobile; the session is a task of kind `agent` whose events
 // are the agent's structured output (`message`, `toolCall`, `toolResult`,
 // `approvalRequested` {approvalID, tool, arguments}, `state`). The full list
-// is in AGENTS.md ▸ Decisions ▸ Agent sessions.
+// is in Documents/Guides/DECISIONS.md ▸ Agent sessions.
 // Served by apelin-agent (Workers/Agent; Packages/ApelinAgent) through the host.
 
 public enum ApprovalMode: String, Codable, Sendable {

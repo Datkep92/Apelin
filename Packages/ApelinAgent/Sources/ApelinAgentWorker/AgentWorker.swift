@@ -613,7 +613,7 @@ actor EventRelay {
     }
 
     /// The task events one session event becomes. Kinds and payloads are
-    /// listed in AGENTS.md ▸ Decisions ▸ Agent sessions.
+    /// listed in Documents/Guides/DECISIONS.md ▸ Agent sessions.
     static func events(for event: AgentSessionEvent, waiting: inout Int) -> [(String, ApelinCore.JSONValue?)] {
         switch event {
         case let .userMessage(id, text, attachments, retryOf):

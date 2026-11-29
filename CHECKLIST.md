@@ -38,16 +38,16 @@ platformize-app-ios's; the quoted name is its section.
 
 - [x] The wire is a closed list of operations written down in `AGENTS.md`; none of them is `exec(path, argv)`.
       SKILL.md "The contract": nothing generic executes.
-      **Done:** `AGENTS.md` ▸ Decisions ▸ The wire: every milestone 1 operation in `AppOperation`, all data, with the four places an operation is added.
+      **Done:** `Documents/Guides/DECISIONS.md` ▸ The wire: every milestone 1 operation in `AppOperation`, all data, with the four places an operation is added.
 - [x] The authenticator's checks and their order are written down, and `platform-application` is required of the peer only if `Packaging/<App>.entitlements` carries it.
       SKILL.md "The contract": peer authentication.
-      **Done:** `AGENTS.md` ▸ Decisions; the app carries `platform-application`, so the authenticator requires it.
+      **Done:** `Documents/Guides/DECISIONS.md`; the app carries `platform-application`, so the authenticator requires it.
 - [x] The backend is resolved at runtime: `hello` answers an enum carrying the install root, and no build flag or compilation condition tells the wrappers apart.
       SKILL.md "The contract", first bullet.
       **Done:** `hello` answers the install root; no build flag or condition anywhere.
 - [x] A missing daemon is *Connecting…*; the fallback grace period is a duration, and the hello timeout is a chosen number of seconds guarded by connection generation.
       SKILL.md "The contract": a hello has a bound.
-      **Done:** 5 s hello bound per attempt guarded by generation, 1 s retry, 10 s grace from the first miss (`AGENTS.md` ▸ Decisions).
+      **Done:** 5 s hello bound per attempt guarded by generation, 1 s retry, 10 s grace from the first miss (`Documents/Guides/DECISIONS.md`).
 - [x] Every optional key in the launchd plist (`KeepAlive`, `RunAtLoad`, `AbandonProcessGroup`, `ProcessType`) is enabled or deleted to match the shape.
       `Packaging/<daemon id>.plist`; SKILL.md "Template".
       **Done:** On demand upstream (owner, 2026-10-16), with one fork exception stated here: no `RunAtLoad` or `KeepAlive` in upstream; this fork's owner chose both on 2026-11-21 for a warm backend and hard keep-alive, marked `FORK-PERSONALISATION: persist-backend` in the plist so `make check` allows only those two keys there. launchd starts apelind through `MachServices`, and the upstream `WorkLedger` exits 15 min after its last connection, request and session-host work, past launchd's respawn throttle. `Interactive` + 10240 files. No `AbandonProcessGroup`: the session host and workers are apelind's children and go with it. `make check` asserts all of it.
@@ -56,7 +56,7 @@ platformize-app-ios's; the quoted name is its section.
       **Done:** Wired; the plist has no launchd path beyond its program, so no `@ROOTFS@` (the packager fills it if one appears).
 - [x] Nothing third-party links into the daemon, and whether a CLI (a second peer) exists is decided and written down.
       SKILL.md "The contract"; "Layout".
-      **Done:** Nothing third-party in either binary; no CLI (`AGENTS.md` ▸ Decisions).
+      **Done:** Nothing third-party in either binary; no CLI (`Documents/Guides/DECISIONS.md`).
 
 ## Bootstrap detection
 
@@ -112,10 +112,10 @@ platformize-app-ios's; the quoted name is its section.
       **Done:** Unchanged (diffed); `make check` fails on any other `exit` in the app.
 - [x] The root is a real tab bar for more than three top-level pages and a single navigation stack for three or fewer, never a `UITabBarController` with its bar hidden.
       SKILL.md "Gotchas observed across the apps".
-      **Done:** A single navigation stack with a Settings button; the rule is in `AGENTS.md` ▸ Decisions.
+      **Done:** A single navigation stack with a Settings button; the rule is in `Documents/Guides/DECISIONS.md`.
 - [x] Layout asks the window for its size class and the room it has, never the idiom or a device's size, and insets each edge by its own safe-area inset.
       iphone-duo-readiness, "Hunt the fixed assumptions": regular width is not always an iPad, and a vertical bar insets one side only.
-      **Done:** The root tiles the sidebar only beside a page 402 pt wide and is a drawer otherwise; the conversation's list, composer and chevron keep to the safe area edge by edge (`AGENTS.md` ▸ Decisions ▸ The root, The SDK tier).
+      **Done:** The root tiles the sidebar only beside a page 402 pt wide and is a drawer otherwise; the conversation's list, composer and chevron keep to the safe area edge by edge (`Documents/Guides/DECISIONS.md` ▸ The root, The SDK tier).
 
 ## Accessibility
 
@@ -148,13 +148,13 @@ platformize-app-ios's; the quoted name is its section.
 
 - [x] One catalogue discipline is chosen (compiler `.stringsdata` with no `extractionState`, or `manual` keys pruned by hand) and its gate is in `make check`.
       SKILL.md "Localization is verified against the compiler".
-      **Done:** The manual discipline (`AGENTS.md` ▸ Decisions); `check-stale-strings.py` is the gate.
+      **Done:** The manual discipline (`Documents/Guides/DECISIONS.md`); `check-stale-strings.py` is the gate.
 - [x] `Scripts/check-stale-strings.py` is copied in and wired into `make check`, so a key Xcode reaped during a build cannot ride into a commit unseen.
       SKILL.md "Localization is verified against the compiler": nothing else catches the marker.
       **Done:** Wired over `Apelin/`.
 - [x] Every target's source root is written down for `prune-xcstrings.py` — app, extensions, macOS, visionOS, packages — and `--delete-orphans` is used only if this app has one target.
       SKILL.md: stale does not mean dead; a missing root deletes live strings and their translations.
-      **Done:** `Apelin Apelind Shared` (`AGENTS.md` ▸ Decisions); one target, `--delete-orphans` still not used.
+      **Done:** `Apelin Apelind Shared` (`Documents/Guides/DECISIONS.md`); one target, `--delete-orphans` still not used.
 - [x] One licence discipline is chosen (scanned or reviewed), and the collector, the Collect Licenses build phase, the screen and both gates are in before the first dependency.
       SKILL.md "Licenses are collected by the build".
       **Done:** Reviewed (Fila's): collector, build phase, Settings ▸ About ▸ Licenses, and both gates, before any dependency.
@@ -169,7 +169,7 @@ platformize-app-ios's; the quoted name is its section.
       **Done:** Both in, trimmed: CI runs the harness beside deb-all and keeps `apelin-<sha>` 30 days; Release compiles nothing.
 - [x] The SDK the app is linked against is chosen, `make build` refuses an older one, the packager reads it back from the app it ships, and CI selects that Xcode by name.
       iphone-duo-readiness, "Establish the baseline": the SDK, not the floor, decides how an iPhone Duo lays the app out.
-      **Done:** iOS 27.1 (`IOS_SDK_TIER`, `AGENTS.md` ▸ Decisions ▸ The SDK tier); CI on the `xcode-27` image with Xcode 27.1.
+      **Done:** iOS 27.1 (`IOS_SDK_TIER`, `Documents/Guides/DECISIONS.md` ▸ The SDK tier); CI on the `xcode-27` image with Xcode 27.1.
 - [x] The release workflow is named `Release`, shaped test ‖ compile → release, and publishes one dSYM zip per build listed in `SHA256SUMS`.
       SKILL.md "Publishing"; "Native Depiction".
       **Done:** Named `Release`; CI's test ‖ build, then Release publishes; one dSYM zip in `SHA256SUMS`.
@@ -187,4 +187,4 @@ platformize-app-ios's; the quoted name is its section.
       **Done:** Release is `dwarf-with-dsym`; the vphone build's dSYMs are kept in `build/dSYMs/0.1.0-2/` (UUIDs match the package).
 - [x] The sensitive-information read-through is a step of every push, tag and release, and `AGENTS.md` says so.
       SKILL.md "The contract".
-      **Done:** `AGENTS.md` ▸ Decisions says so.
+      **Done:** `Documents/Guides/DECISIONS.md` says so.

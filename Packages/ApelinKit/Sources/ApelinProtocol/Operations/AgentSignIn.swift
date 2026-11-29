@@ -34,7 +34,7 @@ public struct AgentCredentialImportResponse: Codable, Sendable, Equatable {
 // group the sessions read; the app only shows what the flow asks for and
 // hands back what the user supplies. Sign-in events never return secrets.
 // The app-only configuration editor reads saved API fields in a direct reply.
-// AGENTS.md ▸ Decisions ▸ Agent sign-in.
+// Documents/Guides/DECISIONS.md ▸ Agent sign-in.
 
 /// How a provider's sign-in reaches the user.
 public enum AgentSignInMethod: String, Codable, Sendable {

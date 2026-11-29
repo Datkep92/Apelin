@@ -3,21 +3,20 @@
 > Log làm việc để người tiếp theo biết “đang ở đâu”. Cập nhật mỗi buổi làm việc.
 
 ## Last update
-- Date: 2026-11-14 (UTC+07)
+- Cập nhật theo `CA_NHAN_HOA.md` §9 và handoff `active` (ghi ngày 30/11/2026).
 - Branch: `main`
-- HEAD: `3556a6dc04a2d44a5e7c58d1b34369578a20688e` (0.4.71 / build 94; `origin/main` cùng HEAD)
-- State: 0.4.71 đã phát hành và cài thành công; gói rootless khớp `SHA256SUMS`, Apelin 0.4.71 đang chạy trên thiết bị.
+- State: máy đang chạy **0.4.109 / build 296**; giữ nguyên, chưa cài lại.
 
 ## Current active task
-- Bản sửa `DataFolder` cho 0.4.71/build 94 đã hoàn tất: commit `3556a6dc04a2d44a5e7c58d1b34369578a20688e` đã push.
-- CI run `43619811239` thành công: Host tests và Build and verify Debian packages đều đạt. Artifact 132 MB, SHA-256 `f698034982c188361b23c16598685197de08f372d71b92bf3facb29a561a4481`.
-- Release run `43622935044` thành công cho tag `v0.4.71`; gói rootless `iphoneos-arm64` khớp `SHA256SUMS`, cài nâng cấp từ 0.4.59 lên 0.4.71 thành công. Mở lại app và `icli app running` xác nhận Apelin 0.4.71 đang chạy; app build 236 (khác build gói 94).
-- Kiểm tra độc lập trước push đạt: accessibility (19 kiểu), checklist (51 mục), `git diff --check`, stale/format strings, shell-delete, session-host source, device-harness lint và GPU entitlements.
-- Giới hạn môi trường của các kiểm tra trước push: `make check` không chạy được vì thiếu `/bin/bash`; schema/template cần `/private/tmp`; kiểm tra dịch bị `plutil` trên thiết bị từ chối.
-- Hai handoff retry provenance và app thử WKWebView vẫn là việc riêng, chưa gộp vào bản phát hành này.
+- Sửa nút Thử báo đỏ sai. Bản `0.4.110` (`c93203c`) bị CI `46254011821` đỏ ở Host tests: lỗi 500 tạm vẫn trả `unavailable`. Gốc: hàm tiện ích `complete` ném lỗi bọc trước khi chính sách thử lại thấy `providerFailure`, nên lỗi tạm không được thử lại.
+- Đã sửa, bump **0.4.111 / build 295** (`ce39b9d`, tài liệu `bd22de5`), đã đẩy CI. **Kết quả CI chưa có** — không nói là xanh.
+- Kiểm được: `git diff --check`, cổng cú pháp Swift, đối chiếu mã thư viện xác nhận lỗi 500 thuộc nhóm server có thể thử lại.
 
 ## Next likely step
-- Tiếp tục các mục kiểm bằng mắt còn thiếu và hai handoff riêng (retry provenance, app thử WKWebView); xem `CA_NHAN_HOA.md` §9 và handoff tương ứng.
+- Theo dõi CI 0.4.111: đỏ thì đọc log job lỗi, sửa gốc rồi bump/push ngay; xanh cả ba job thì tag `v0.4.111`, đối chiếu `SHA256SUMS`, cài rồi nhờ Sếp bấm Thử một model đang dùng.
+- **Không tag/cài trước khi CI xanh.** Chưa kiểm chứng: kết quả CI, gọi endpoint thật, bấm nút trên màn hình.
+
+Nguồn chi tiết: `../../CA_NHAN_HOA.md` §9 (đọc từ dòng `## 9.`) và handoff `active` — không chép lịch sử vào đây.
 
 ## History index
 - Personalization registry: `../../CA_NHAN_HOA.md` §6.

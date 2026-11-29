@@ -5,7 +5,7 @@ import ApelinProtocol
 //
 // Runs as mobile, spawned by apelind's session host with its socketpair as
 // descriptor 3; WorkerMain does the assignment and the privilege check.
-// Links ApelinCore, ApelinProtocol, ApelinProject, ApelinBuild — see AGENTS.md ▸ Decisions ▸ Process layout.
+// Links ApelinCore, ApelinProtocol, ApelinProject, ApelinBuild — see Documents/Guides/DECISIONS.md ▸ Process layout.
 //
 // Everything is ApelinBuild's BuildWorker; its doc comment is the contract.
 

@@ -5,7 +5,7 @@ import ApelinProtocol
 //
 // Runs as mobile, spawned by apelind's session host with its socketpair as
 // descriptor 3; WorkerMain does the assignment and the privilege check.
-// Links ApelinCore, ApelinProtocol, ApelinEnvironment, ApelinGit — see AGENTS.md ▸ Decisions ▸ Process layout.
+// Links ApelinCore, ApelinProtocol, ApelinEnvironment, ApelinGit — see Documents/Guides/DECISIONS.md ▸ Process layout.
 //
 // Everything is served by EnvironmentWorker (Packages/ApelinKit/Sources/ApelinEnvironment).
 
