@@ -25,27 +25,40 @@ public enum ProviderKeyVerification {
                         throw ApelinError(.badRequest, "The provider could not be configured.")
                     }
                     let auth = try await resolved.authResolver?(resolved.model, nil)
-                    let response = try await complete(
-                        model: resolved.model,
-                        context: Context(messages: [.user(UserMessage(text: "Reply with OK."))]),
-                        options: StreamOptions(
-                            maxTokens: 32,
-                            maxRetryDelayMs: 0,
-                            resolvedAuth: auth,
-                            cancellation: cancellation,
-                            verbose: false,
-                        ),
-                    )
+                    var requestModel = resolved.model
+                    if let baseURL = auth?.baseURL, !baseURL.isEmpty {
+                        requestModel.baseURL = baseURL
+                    }
+                    // A single 429 or dropped connection must not mark a model
+                    // that chat can use as broken. Bound the wait so the test
+                    // button stays a short check, unlike a conversation.
+                    let retry = ProviderRetryPolicy(maxAttempts: 3, baseDelayMs: 500, maxRetryDelayMs: 2_000)
+                    func ask(maxTokens: Int) async throws -> AssistantMessage {
+                        try await complete(
+                            model: requestModel,
+                            context: Context(messages: [.user(UserMessage(text: "Reply with OK."))]),
+                            options: StreamOptions(
+                                maxTokens: maxTokens,
+                                maxRetryDelayMs: 2_000,
+                                resolvedAuth: auth,
+                                cancellation: cancellation,
+                                verbose: false,
+                            ),
+                        )
+                    }
+                    var response = try await retry.complete(cancellation: cancellation) { try await ask(maxTokens: 128) }
                     try Task.checkCancellation()
-                    guard response.stopReason == .stop || response.stopReason == .length,
-                          response.content.contains(where: {
-                              switch $0 {
-                              case let .text(text): !text.text.isEmpty
-                              case let .thinking(thinking): !thinking.thinking.isEmpty
-                              default: false
-                              }
-                          })
-                    else { throw ApelinError(.unavailable, "The provider returned no response.") }
+                    // Extended thinking can consume a small budget before any
+                    // text appears. Give one larger answer before calling the
+                    // model broken; an endpoint that really returns nothing
+                    // still fails both attempts.
+                    if !answered(response) {
+                        response = try await retry.complete(cancellation: cancellation) { try await ask(maxTokens: 1024) }
+                        try Task.checkCancellation()
+                    }
+                    guard answered(response) else {
+                        throw ApelinError(.unavailable, "The provider returned no response.")
+                    }
                 } onCancel: {
                     cancellation.cancel()
                 }
@@ -59,6 +72,17 @@ public enum ProviderKeyVerification {
                 .unavailable,
                 "Unable to verify this provider. Check the API key, endpoint and model, then try again.",
             )
+        }
+    }
+
+    private static func answered(_ response: AssistantMessage) -> Bool {
+        guard response.stopReason == .stop || response.stopReason == .length else { return false }
+        return response.content.contains { block in
+            switch block {
+            case let .text(text): !text.text.isEmpty
+            case let .thinking(thinking): !thinking.thinking.isEmpty
+            default: false
+            }
         }
     }
 }

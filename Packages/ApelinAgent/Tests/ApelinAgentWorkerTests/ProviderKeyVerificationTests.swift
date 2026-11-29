@@ -56,6 +56,60 @@ struct ProviderKeyVerificationTests {
         }
     }
 
+    @Test
+    func `verification rides out a transient failure and an empty first answer`() async throws {
+        let answer = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+        let noText = "data: {\"id\":\"test\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n"
+        let statuses = [500, 200, 200]
+        let bodies = [
+            "{\"error\":{\"message\":\"temporary upstream problem\"}}",
+            noText,
+            answer,
+        ]
+        let counter = RequestCounter()
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        let server = try NWListener(using: parameters)
+        defer { server.cancel() }
+        let (ports, ready) = AsyncStream<UInt16>.makeStream()
+        server.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                if let port = server.port { ready.yield(port.rawValue) }
+                ready.finish()
+            case .waiting, .failed, .cancelled:
+                ready.finish()
+            default:
+                break
+            }
+        }
+        server.newConnectionHandler = { connection in
+            connection.start(queue: DispatchQueue(label: "provider-verification-retry-connection"))
+            let index = min(counter.next() - 1, statuses.count - 1)
+            Self.respond(connection, status: statuses[index], body: bodies[index])
+        }
+        server.start(queue: DispatchQueue(label: "provider-verification-retry-listener"))
+        var iterator = ports.makeAsyncIterator()
+        let port = try #require(await iterator.next())
+        let credentials = OAuthCredentials(access: "candidate-secret", refresh: "", expires: .max, extras: [
+            "baseUrl": .string("http://127.0.0.1:\(port)/v1"), "defaultModel": .string("verification-model"),
+        ])
+        try await ProviderKeyVerification.verify(.openAICompatible, credentials)
+        #expect(counter.count >= statuses.count)
+    }
+
+    private final class RequestCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var count = 0
+
+        func next() -> Int {
+            lock.lock()
+            defer { lock.unlock() }
+            count += 1
+            return count
+        }
+    }
+
     private static func respond(_ connection: NWConnection, status: Int, body: String, received: Data = Data()) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, ended, error in
             let request = received + (data ?? Data())

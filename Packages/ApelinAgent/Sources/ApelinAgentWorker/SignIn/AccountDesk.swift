@@ -410,9 +410,9 @@ public actor AccountDesk {
             throw ApelinError(.notFound, "Sign in to the provider first.")
         }
         do {
-            try await Self.withDeadline(12) {
-                try await self.verifyKey(request.provider, credentials, model)
-            }
+            // The verifier owns its own deadline and retry budget. A shorter
+            // clock here cancelled a provider that chat could still answer.
+            try await self.verifyKey(request.provider, credentials, model)
             return AgentModelProbeResponse(healthy: true)
         } catch {
             return AgentModelProbeResponse(healthy: false)
