@@ -60,6 +60,9 @@ public enum AgentSignInField: String, Codable, Sendable, CaseIterable {
     /// The model an OpenAI-compatible endpoint serves by default (kwwk's
     /// `defaultModel` extra).
     case defaultModel
+    /// The model an endpoint serves for image generation (kwwk's `imageModel`
+    /// extra). Absent when the provider has no Images API.
+    case imageModel
     /// The address the browser was sent back to, pasted by the user when
     /// the loopback listener could not be reached.
     case callbackURL

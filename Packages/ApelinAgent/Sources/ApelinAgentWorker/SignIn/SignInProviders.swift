@@ -111,6 +111,7 @@ enum SignInKeyForms {
         Form(provider: .openAI, fields: [
             KeyField(field: .apiKey, required: true, placeholder: "sk-proj-…"),
             KeyField(field: .baseURL, required: false, defaultValue: "https://api.openai.com"),
+            KeyField(field: .imageModel, required: false, placeholder: "gpt-image-1"),
         ]),
         Form(provider: .google, fields: [
             KeyField(field: .apiKey, required: true, placeholder: "AIza…"),
@@ -128,6 +129,7 @@ enum SignInKeyForms {
             KeyField(field: .apiKey, required: true),
             KeyField(field: .baseURL, required: true, placeholder: "https://…"),
             KeyField(field: .defaultModel, required: true),
+            KeyField(field: .imageModel, required: false, placeholder: "Image model ID"),
         ]),
     ]
 

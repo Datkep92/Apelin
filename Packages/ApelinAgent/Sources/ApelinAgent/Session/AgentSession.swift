@@ -258,6 +258,10 @@ public actor AgentSession {
         }
         let base: String? = configured ?? resolved.model.baseURL
         guard let base, let endpoint = ImageGeneration.Credential.endpoint(baseURL: base) else { return nil }
+        let imageModel: String? = switch stored.extras[AgentSignInField.imageModel.rawValue] {
+        case let .string(value)?: value.isEmpty ? nil : value
+        default: nil
+        }
         let storeID = provider.storeID ?? ""
         let field: String
         let value: String
@@ -275,7 +279,7 @@ public actor AgentSession {
             endpoint: endpoint,
             headerName: field,
             headerValue: value,
-            defaultModel: provider.modelID,
+            defaultModel: imageModel ?? provider.modelID,
         )
     }
 

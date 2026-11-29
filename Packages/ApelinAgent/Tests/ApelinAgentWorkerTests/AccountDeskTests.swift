@@ -228,6 +228,7 @@ struct AccountDeskTests {
             .object(["key": .string("apiKey"), "required": .bool(true), "secure": .bool(true)]),
             .object(["key": .string("baseUrl"), "required": .bool(true), "secure": .bool(false), "placeholder": .string("https://…")]),
             .object(["key": .string("defaultModel"), "required": .bool(true), "secure": .bool(false)]),
+            .object(["key": .string("imageModel"), "required": .bool(false), "secure": .bool(false), "placeholder": .string("Image model ID")]),
         ]))
 
         // Each refusal names the field and never what was typed.
@@ -251,6 +252,7 @@ struct AccountDeskTests {
 
         try await desk.respond(AgentSignInRespondRequest(taskID: task, fields: [
             .apiKey: " sk-SECRET\n", .baseURL: "https://llm.example.invalid/v1", .defaultModel: "test-model",
+            .imageModel: "image-model",
         ]))
         try await recorder.waitFor { $0.state != nil }
         #expect(recorder.state == .succeeded)
@@ -259,6 +261,7 @@ struct AccountDeskTests {
         #expect(stored.refresh.isEmpty && stored.expires == .max)
         #expect(stored.extras["baseUrl"] == .string("https://llm.example.invalid/v1"))
         #expect(stored.extras["defaultModel"] == .string("test-model"))
+        #expect(stored.extras["imageModel"] == .string("image-model"))
         #expect(!recorder.transcript.contains("SECRET"))
 
         let account = await desk.list().accounts.first { $0.provider == .openAICompatible }

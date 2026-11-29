@@ -468,7 +468,7 @@ public actor AccountDesk {
                 else {
                     throw ApelinError(.badRequest, "Enter a valid HTTP or HTTPS address.")
                 }
-            case .defaultModel:
+            case .defaultModel, .imageModel:
                 guard value.count <= 256, !value.unicodeScalars.contains(where: Self.isSpaceOrControl) else {
                     throw ApelinError(.badRequest, "Enter a valid model ID without spaces or line breaks.")
                 }
@@ -485,7 +485,7 @@ public actor AccountDesk {
         switch field {
         case .apiKey: "Enter an API key."
         case .baseURL: "Enter the endpoint address."
-        case .defaultModel: "Enter a model ID."
+        case .defaultModel, .imageModel: "Enter a model ID."
         case .callbackURL: "Paste the address the browser opened."
         }
     }
@@ -498,7 +498,7 @@ public actor AccountDesk {
     /// `access`, no refresh token, never expiring, the rest as extras.
     static func apiKeyCredentials(_ values: [AgentSignInField: String]) -> OAuthCredentials {
         var credentials = OAuthCredentials(access: values[.apiKey] ?? "", refresh: "", expires: .max)
-        for field in [AgentSignInField.baseURL, .defaultModel] {
+        for field in [AgentSignInField.baseURL, .defaultModel, .imageModel] {
             if let value = values[field] {
                 credentials.extras[field.rawValue] = .string(value)
             }

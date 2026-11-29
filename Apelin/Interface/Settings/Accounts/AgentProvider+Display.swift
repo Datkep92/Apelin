@@ -130,6 +130,7 @@ extension AgentSignInField {
         case .apiKey: String(localized: "API Key")
         case .baseURL: String(localized: "Base URL")
         case .defaultModel: String(localized: "Model")
+        case .imageModel: String(localized: "Image Model")
         case .callbackURL: String(localized: "Redirect Address")
         }
     }
