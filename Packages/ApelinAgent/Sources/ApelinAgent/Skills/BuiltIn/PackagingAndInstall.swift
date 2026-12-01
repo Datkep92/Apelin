@@ -69,9 +69,10 @@ extension BuiltInSkills {
         - The result carries a `transactionID` and, on success, an
           `installationID`, which `apelin_package_remove` takes;
           `apelin_package_list` finds it again later.
-        - Installation goes through Irisin's installer. Other packages may be
-           installed when requested and supported by the target system; never
-           install without the user's approval.          apelin-package-dependencies skill covers what installs a dependency.
+        - Installation goes through Irisin's installer; the
+          apelin-package-dependencies skill covers what installs a dependency.
+          Another package is installed only when the user asks for one the
+          target system supports, and never without their approval.
 
         ## A package built somewhere else
         - `apelin_package_install` takes only an artifact this machine's build
