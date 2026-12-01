@@ -8,6 +8,16 @@ final class ComposerBlockButton: UIButton {
     var borderColor: UIColor = .label.withAlphaComponent(0.1) {
         didSet { applyAppearance() }
     }
+    /// When false the title is hidden and the button shrinks to icon-only,
+    /// so a crowded model bar can still fit every control.
+    var showsTitle: Bool = true {
+        didSet {
+            guard oldValue != showsTitle else { return }
+            textLabel.isHidden = !showsTitle
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
 
     private let borderView = UIView()
     private let iconView = UIImageView()
@@ -57,9 +67,20 @@ final class ComposerBlockButton: UIButton {
         }
     }
 
+    /// Width the button would have if its title were shown, regardless of the
+    /// current `showsTitle` state. Used by the model bar to decide whether
+    /// titles fit without toggling state during layout.
+    var titledIntrinsicWidth: CGFloat {
+        ceil(inset + iconSize + spacing + textLabel.intrinsicContentSize.width + inset)
+    }
+
     override var intrinsicContentSize: CGSize {
-        CGSize(width: ceil(inset + iconSize + spacing + textLabel.intrinsicContentSize.width + inset),
-               height: ceil(max(iconSize, textLabel.intrinsicContentSize.height) + inset * 2))
+        if showsTitle {
+            return CGSize(width: ceil(inset + iconSize + spacing + textLabel.intrinsicContentSize.width + inset),
+                   height: ceil(max(iconSize, textLabel.intrinsicContentSize.height) + inset * 2))
+        }
+        return CGSize(width: ceil(inset + iconSize + inset),
+               height: ceil(iconSize + inset * 2))
     }
 
     override func tintColorDidChange() {

@@ -40,6 +40,7 @@ final class ComposerModelBar: ComposerSectionView {
     private var keyNames: [String] = []
     private var currentKeyID: String?
     private var cancelOutput: (() -> Void)?
+    private var compactMode = false
 
     override func initializeViews() {
         super.initializeViews()
@@ -213,13 +214,29 @@ final class ComposerModelBar: ComposerSectionView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let controls = [button, keyButton, effortButton, tierButton, modelsButton, retryButton, stopButton]
-            .filter(\.isUserInteractionEnabled)
-        let spacing: CGFloat = 10
-        let otherWidth = controls.dropFirst().reduce(CGFloat.zero) { $0 + $1.intrinsicContentSize.width + spacing }
-        let modelWidth = min(button.intrinsicContentSize.width, max(44, bounds.width - otherWidth))
-        var x = max(0, (bounds.width - modelWidth - otherWidth) / 2)
-        // model, key, effort, speed, Models, Retry, Stop in reading order: right to left, from the right
+        let secondaryControls = [keyButton, effortButton, tierButton, modelsButton, retryButton, stopButton]
+        let spacing: CGFloat = 8
+        let modelMin: CGFloat = 44
+        let visibleSecondaries = secondaryControls.filter(\.isUserInteractionEnabled)
+        let fullOtherWidth = visibleSecondaries.reduce(CGFloat.zero) { $0 + $1.titledIntrinsicWidth + spacing }
+        let needsCompact = bounds.width < (fullOtherWidth + modelMin + spacing)
+        if needsCompact != compactMode {
+            compactMode = needsCompact
+            for control in secondaryControls {
+                control.showsTitle = !needsCompact
+            }
+        }
+        let otherWidth: CGFloat
+        if compactMode {
+            otherWidth = visibleSecondaries.reduce(CGFloat.zero) { $0 + ceil(8 + 16 + 8) + spacing }
+        } else {
+            otherWidth = fullOtherWidth
+        }
+        let modelWidth = min(button.intrinsicContentSize.width, max(modelMin, bounds.width - otherWidth - spacing))
+        var x: CGFloat = 0
+        if bounds.width > (modelWidth + otherWidth + spacing) {
+            x = (bounds.width - modelWidth - otherWidth) / 2
+        }
         for control in [button, keyButton, effortButton, tierButton, modelsButton, retryButton, stopButton] {
             let width = control === button ? modelWidth : control.intrinsicContentSize.width
             control.frame = directionalFrame(
