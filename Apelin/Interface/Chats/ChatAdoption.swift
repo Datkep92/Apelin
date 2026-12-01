@@ -25,7 +25,13 @@ enum ChatAdoption {
         else { return nil }
         let title = title(payload?["title"]?.stringValue, prompt: payload?["prompt"]?.stringValue)
         return ChatRecord(
-            summary: ChatSummary(title: title, lastInteraction: now, projectName: project, isWorking: true),
+            summary: ChatSummary(
+                title: title,
+                lastInteraction: now,
+                projectName: project,
+                parentID: parent.summary.id,
+                isWorking: true,
+            ),
             sessionID: sessionID,
             task: task,
         )
@@ -46,6 +52,7 @@ enum ChatAdoption {
                 title: title(session.title, prompt: nil),
                 lastInteraction: now,
                 projectName: project,
+                parentID: parent.summary.id,
             ),
             sessionID: session.sessionID,
             task: session.task,
@@ -63,11 +70,13 @@ enum ChatAdoption {
         now: Date = Date(),
     ) -> ChatRecord? {
         guard !records.contains(where: { $0.sessionID == session.sessionID }) else { return nil }
+        let parent = records.first { $0.sessionID == session.parentSessionID }
         return ChatRecord(
             summary: ChatSummary(
                 title: title(session.title, prompt: nil),
                 lastInteraction: now,
                 projectName: projectName,
+                parentID: parent?.summary.id,
                 isWorking: !session.state.isTerminal,
             ),
             sessionID: session.sessionID,

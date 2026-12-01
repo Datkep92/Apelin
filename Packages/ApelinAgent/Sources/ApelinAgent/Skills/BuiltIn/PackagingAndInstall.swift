@@ -73,6 +73,21 @@ extension BuiltInSkills {
            installed when requested and supported by the target system; never
            install without the user's approval.          apelin-package-dependencies skill covers what installs a dependency.
 
+        ## A package built somewhere else
+        - `apelin_package_install` takes only an artifact this machine's build
+          made, with the digest that build returned. A `.deb` that arrived any
+          other way — a release built in CI, one the user downloaded, one an
+          extension exported — has no artifact here and is refused.
+        - Installing such a package is the user's decision: say what it is,
+          where it came from and its version, check it against the release's
+          `SHA256SUMS` when one is published, and install it only when they ask
+          for it. Through the device's own installer, as root: `shell_run` with
+          `root: true` and `{"argv": ["icli", "pkg", "install", "<path>"]}`.
+          That installer reports the maintainer scripts and runs none of them:
+          never run a package's postinst by hand, and never `apt` or `dpkg`.
+        - Restart the app as above, and do not report the new build as running
+          until `icli app running` lists it under another pid.
+
         ## When another package is in the way
         The installer resolves nothing: it never removes a package to make
         room for yours. An install fails when an installed package owns one

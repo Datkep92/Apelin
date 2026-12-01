@@ -118,7 +118,8 @@ func checkSidebarOrder() throws {
     precondition(adopted.take(childOutput) == childOutput && adopted.summary.lastInteraction == at(18),
                  "its own first prompt and its agent's output leave it where it was taken in")
     let withChild = sections([build.summary, docs.summary, adopted.summary])
-    precondition(withChild.days.first?.chats == [adopted.summary.id, build.summary.id, docs.summary.id])
+    precondition(withChild.days.first?.chats == [build.summary.id, adopted.summary.id, docs.summary.id],
+                 "a child follows the admin chat that opened it, not its own time")
     adopted.submit(ComposerDraft(text: "Add a changelog"), at: at(21))
     precondition(adopted.summary.lastInteraction == at(21), "until the reader writes in it")
 
@@ -133,6 +134,7 @@ func checkSidebarOrder() throws {
     precondition(late?.summary.lastInteraction == at(23), "one adopted at launch by when it was taken in, not its last event")
     let linked = ChatAdoption.record(linked: missed, projectName: "Clock", records: [build], now: at(23))
     precondition(linked?.summary.lastInteraction == at(23), "and one a link named")
+    precondition(linked?.summary.parentID == build.summary.id, "which also knows the admin chat that opened it")
 
     // Two of the same moment keep one order however they were held.
     let first = ChatSummary(id: UUID(), title: "A", lastInteraction: at(5))
@@ -143,7 +145,11 @@ func checkSidebarOrder() throws {
     let saved = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","title":"Old","updated":10,"isPinned":false,"isWorking":false}"#.utf8)
     let older = try JSONDecoder().decode(ChatSummary.self, from: saved)
     precondition(older.lastInteraction == Date(timeIntervalSinceReferenceDate: 10), "an earlier file reads as it was")
+    precondition(older.parentID == nil, "and a file from before the tree has no parent")
     let written = try JSONSerialization.jsonObject(with: JSONEncoder().encode(older)) as? [String: Any]
     precondition(written?["updated"] as? Double == 10 && written?["lastInteraction"] == nil, "and is written under the same key")
+    let childData = try JSONEncoder().encode(adopted.summary)
+    let childAgain = try JSONDecoder().decode(ChatSummary.self, from: childData)
+    precondition(childAgain.parentID == build.summary.id, "a child keeps the admin chat that opened it")
     print("ok: the sidebar lists conversations by the reader's last message, never by the agent's output")
 }

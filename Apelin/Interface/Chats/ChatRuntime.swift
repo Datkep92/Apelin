@@ -187,6 +187,17 @@ final class ChatRuntime {
                 self.isReconciled = true
                 self.onChange?()
                 log.info("startup: reconcile done in \(String(describing: clock.now - reconcileStart))")
+                // An older child row has no parent saved: the live session says
+                // which one opened it, so the tree is repaired on launch.
+                for session in live {
+                    guard let parentSessionID = session.parentSessionID,
+                          let child = self.records.values.first(where: { $0.sessionID == session.sessionID }),
+                          child.summary.parentID == nil,
+                          let parent = self.records.values.first(where: { $0.sessionID == parentSessionID })
+                    else { continue }
+                    self.records[child.summary.id]?.summary.parentID = parent.summary.id
+                    self.changed(child.summary.id)
+                }
                 for session in live {
                     self.adopt(ChatAdoption.record(session: session, records: Array(self.records.values)))
                 }
@@ -331,6 +342,23 @@ final class ChatRuntime {
     }
 
     func delete(_ id: UUID) async throws {
+        try await delete(id, ancestors: [])
+    }
+
+    /// `ancestors` guards against a saved file whose parent links form a
+    /// cycle: a chat cannot own itself.
+    private func delete(_ id: UUID, ancestors: Set<UUID>) async throws {
+        guard !ancestors.contains(id) else { return }
+        var path = ancestors
+        path.insert(id)
+        // An admin chat owns the chats its agent opened: remove them first, so
+        // none is left pointing at a chat that is gone.
+        let children = records.values
+            .filter { $0.summary.parentID == id && $0.summary.id != id }
+            .map(\.summary.id)
+        for child in children {
+            try await delete(child, ancestors: path)
+        }
         let session = records[id]?.sessionID
         try await closeSession(id)
         let isTemporary = records[id].map { $0.summary.projectName == nil } ?? false

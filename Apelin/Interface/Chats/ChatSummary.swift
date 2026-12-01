@@ -18,6 +18,9 @@ struct ChatSummary: Hashable, Codable, Sendable {
     var lastInteraction: Date
     /// The project it belongs to; nil for a temporary conversation.
     var projectName: String?
+    /// The chat this one was opened from, when an agent opened it; nil for a
+    /// conversation the reader started. Persisted for the sidebar's tree.
+    var parentID: UUID? = nil
     /// Listed above the days, until it is unpinned.
     var isPinned = false
     /// A reply came while the reader was not looking at it, and they have
@@ -83,7 +86,7 @@ extension ChatSummary {
 
 extension ChatSummary {
     private enum CodingKeys: String, CodingKey {
-        case id, title, projectName, isPinned, isWorking, isUnread, isCompleted, isNamedByReader
+        case id, title, projectName, parentID, isPinned, isWorking, isUnread, isCompleted, isNamedByReader
         case lastInteraction = "updated"
     }
 
@@ -98,6 +101,7 @@ extension ChatSummary {
         title = try container.decode(String.self, forKey: .title)
         lastInteraction = try container.decode(Date.self, forKey: .lastInteraction)
         projectName = try container.decodeIfPresent(String.self, forKey: .projectName)
+        parentID = try container.decodeIfPresent(UUID.self, forKey: .parentID)
         isPinned = try container.decode(Bool.self, forKey: .isPinned)
         isWorking = try container.decode(Bool.self, forKey: .isWorking)
         isUnread = try container.decodeIfPresent(Bool.self, forKey: .isUnread) ?? false

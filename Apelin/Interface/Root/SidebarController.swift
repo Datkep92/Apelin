@@ -94,6 +94,7 @@ final class SidebarController: UIViewController {
         let changedRows = chats.compactMap { chat -> UUID? in
             guard let old = previous[chat.id],
                   old.title != chat.title || old.isWorking != chat.isWorking || old.isCompleted != chat.isCompleted
+                  || old.parentID != chat.parentID
             else { return nil }
             return chat.id
         }
@@ -244,6 +245,19 @@ final class SidebarController: UIViewController {
                 content.secondaryText = otherName
             }
             content.secondaryTextProperties.color = .secondaryLabel
+        }
+        if !activeSection, self.query.isEmpty,
+           let parentID = summary?.parentID, let parent = self.chat(parentID)
+        {
+            // A child row says which admin chat opened it, so a project with
+            // several admins still reads as a tree.
+            content.secondaryText = parent.displayTitle
+            content.secondaryTextProperties.color = .secondaryLabel
+        }
+        if summary?.parentID != nil {
+            content.image = UIImage(systemName: "arrow.turn.down.right")
+            content.imageProperties.tintColor = .tertiaryLabel
+            content.directionalLayoutMargins.leading = 32
         }
         cell.contentConfiguration = content
         let isWorking = summary?.isWorking == true

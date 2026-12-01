@@ -25,6 +25,7 @@ func checkChatDeletion() {
         preconditionFailure("the conversation an agent opened is taken in")
     }
     precondition(untitled.isUntitled && adopted.isUntitled, "both still untitled")
+    precondition(adopted.parentID == named.summary.id, "the opened chat remembers its admin chat")
 
     for chat in [untitled, pinnedUntitled, named.summary, adopted] {
         precondition(ChatRowAction.trailingSwipe(for: chat) == [.delete], "a row at rest swipes to Delete: \(chat)")

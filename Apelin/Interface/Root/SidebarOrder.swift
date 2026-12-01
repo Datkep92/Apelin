@@ -37,19 +37,70 @@ enum SidebarOrder {
         newestFirst(chats).first
     }
 
-    /// `chats` as the sidebar lists them, by the days of `calendar`.
+    /// `chats` as the sidebar lists them, by the days of `calendar`. A chat an
+    /// agent opened follows the admin chat that opened it, under the same
+    /// heading, so a project with several admins reads as a tree.
     static func sections(of chats: [ChatSummary], calendar: Calendar = .current) -> Sections {
-        var sections = Sections()
-        for chat in newestFirst(chats) {
-            let start = calendar.startOfDay(for: chat.lastInteraction)
-            if sections.days.last?.start != start {
-                sections.days.append(Day(start: start, chats: []))
+        let ordered = newestFirst(chats)
+        let byID = Dictionary(uniqueKeysWithValues: ordered.map { ($0.id, $0) })
+        var childrenByParent: [UUID: [ChatSummary]] = [:]
+        var roots: [ChatSummary] = []
+        for chat in ordered {
+            if let parentID = chat.parentID, byID[parentID] != nil {
+                childrenByParent[parentID, default: []].append(chat)
+            } else {
+                roots.append(chat)
             }
-            if chat.isPinned {
+        }
+
+        var sections = Sections()
+        // A root stands for its whole tree: the newest message in it, its
+        // children's included, decides where the group sits. A child written
+        // in today therefore lifts the admin chat that opened it.
+        var newestInTree: [UUID: Date] = [:]
+        func newest(in chat: ChatSummary, seen: inout Set<UUID>) -> Date {
+            if let known = newestInTree[chat.id] { return known }
+            guard seen.insert(chat.id).inserted else { return chat.lastInteraction }
+            var latest = chat.lastInteraction
+            for child in childrenByParent[chat.id] ?? [] {
+                latest = max(latest, newest(in: child, seen: &seen))
+            }
+            newestInTree[chat.id] = latest
+            return latest
+        }
+        var rootNewest: [UUID: Date] = [:]
+        for root in roots {
+            var seen: Set<UUID> = []
+            rootNewest[root.id] = newest(in: root, seen: &seen)
+        }
+        let orderedRoots = roots.sorted { lhs, rhs in
+            let left = rootNewest[lhs.id] ?? lhs.lastInteraction
+            let right = rootNewest[rhs.id] ?? rhs.lastInteraction
+            if left != right { return left > right }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+        var emitted: Set<UUID> = []
+        func append(_ chat: ChatSummary, day: Date, pinned: Bool) {
+            guard emitted.insert(chat.id).inserted else { return }
+            if sections.days.last?.start != day {
+                sections.days.append(Day(start: day, chats: []))
+            }
+            if pinned {
                 sections.pinned.append(chat.id)
             } else {
                 sections.days[sections.days.count - 1].chats.append(chat.id)
             }
+            for child in childrenByParent[chat.id] ?? [] {
+                append(child, day: day, pinned: pinned)
+            }
+        }
+        for root in orderedRoots {
+            let newest = rootNewest[root.id] ?? root.lastInteraction
+            append(root, day: calendar.startOfDay(for: newest), pinned: root.isPinned)
+        }
+        // A cycle or a parent left out of `chats` would otherwise vanish.
+        for chat in ordered where !emitted.contains(chat.id) {
+            append(chat, day: calendar.startOfDay(for: chat.lastInteraction), pinned: chat.isPinned)
         }
         return sections
     }
