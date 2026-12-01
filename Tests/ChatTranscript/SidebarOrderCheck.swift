@@ -151,10 +151,19 @@ func checkSidebarOrder() throws {
     let childData = try JSONEncoder().encode(adopted.summary)
     let childAgain = try JSONDecoder().decode(ChatSummary.self, from: childData)
     precondition(childAgain.parentID == build.summary.id, "a child keeps the admin chat that opened it")
-    // The app's own launch and a link that names a project open on the top of a
-    // tree, never half-way down it.
+    // A project opens on the top of its latest chat's tree, while the app's own
+    // launch comes back to the conversation the reader left.
     precondition(SidebarOrder.root(of: adopted.summary, in: [build.summary, docs.summary, adopted.summary]).id == build.summary.id,
                  "a child's tree starts at the admin chat that opened it")
+    precondition(SidebarOrder.depth(of: adopted.summary, in: [build.summary, docs.summary, adopted.summary]) == 1,
+                 "a chat an agent opened sits one level under its admin chat")
+    precondition(SidebarOrder.depth(of: adopted.summary, in: [build.summary, docs.summary, adopted.summary],
+                                    shown: [adopted.summary.id, docs.summary.id]) == 0,
+                 "a search that leaves the admin chat out shows the child as a top row")
+    var grandchild = ChatSummary(id: UUID(), title: "Grandchild", lastInteraction: at(4))
+    grandchild.parentID = adopted.summary.id
+    precondition(SidebarOrder.depth(of: grandchild, in: [build.summary, adopted.summary, grandchild]) == 2,
+                 "a chat a session opened sits two levels down")
     precondition(SidebarOrder.root(of: build.summary, in: [build.summary, adopted.summary]).id == build.summary.id,
                  "a top row is its own root")
     precondition(SidebarOrder.root(of: first, in: [first, second]).id == first.id)

@@ -38,7 +38,7 @@ enum SidebarOrder {
     }
 
     /// The admin chat `chat` sits under, or itself when it tops its tree. A
-    /// saved link that names one further down opens on the top.
+    /// project opens on the top of the tree its latest chat belongs to.
     static func root(of chat: ChatSummary, in chats: [ChatSummary]) -> ChatSummary {
         let byID = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var current = chat
@@ -56,6 +56,26 @@ enum SidebarOrder {
     /// first row of the list is what is picked.
     static func newestRoot(_ chats: [ChatSummary]) -> ChatSummary? {
         newest(chats).map { root(of: $0, in: chats) }
+    }
+
+    /// How many conversations `chat` sits under, for the indent the sidebar
+    /// draws: a chat an agent opened under an admin chat is one level down, a
+    /// chat that one opened is two. Only the rows in `shown` count, so a
+    /// search that leaves a parent out shows its child as a top row.
+    static func depth(of chat: ChatSummary, in chats: [ChatSummary], shown: Set<UUID>? = nil) -> Int {
+        let byID = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var current = chat
+        var seen: Set<UUID> = [chat.id]
+        var depth = 0
+        while let parentID = current.parentID,
+              shown?.contains(parentID) ?? true,
+              seen.insert(parentID).inserted,
+              let parent = byID[parentID]
+        {
+            depth += 1
+            current = parent
+        }
+        return depth
     }
 
     /// `chats` as the sidebar lists them, by the days of `calendar`. A chat an

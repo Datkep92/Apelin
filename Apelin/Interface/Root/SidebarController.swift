@@ -249,22 +249,24 @@ final class SidebarController: UIViewController {
             }
             content.secondaryTextProperties.color = .secondaryLabel
         }
-        // A chat an agent opened is indented under its admin chat, and only
-        // while that row is on screen: a search that leaves the parent out
-        // shows the child as a top row instead.
-        let parentShown = summary?.parentID.map { self.shownIDs.contains($0) } ?? false
-        if !activeSection, self.query.isEmpty, parentShown,
-           let parentID = summary?.parentID, let parent = self.chat(parentID)
-        {
+        // A chat an agent opened is indented under the admin chat that opened
+        // it, one step per level, and only while those rows are on screen: a
+        // search that leaves a parent out shows its child as a top row.
+        let depth = activeSection ? 0 : (summary.map {
+            SidebarOrder.depth(of: $0, in: self.runtime.summaries, shown: self.shownIDs)
+        } ?? 0)
+        if depth > 0, self.query.isEmpty, let parentID = summary?.parentID, let parent = self.chat(parentID) {
             // A child row says which admin chat opened it, so a project with
             // several admins still reads as a tree.
             content.secondaryText = parent.displayTitle
             content.secondaryTextProperties.color = .secondaryLabel
         }
-        if parentShown {
+        if depth > 0 {
             content.image = UIImage(systemName: "arrow.turn.down.right")
             content.imageProperties.tintColor = .tertiaryLabel
-            content.directionalLayoutMargins.leading = 32
+            // Past the third level the indent stops growing, so the title keeps
+            // room to be read in a long chain of sessions.
+            content.directionalLayoutMargins.leading = CGFloat(32 + 16 * min(depth - 1, 2))
         }
         cell.contentConfiguration = content
         let isWorking = summary?.isWorking == true
