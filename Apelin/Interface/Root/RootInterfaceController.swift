@@ -160,7 +160,9 @@ final class RootInterfaceController: UIViewController {
         guard !restoredChat else { return }
         if let saved = Self.savedChatID, let summary = chatRuntime.records[saved]?.summary {
             restoredChat = true
-            sidebar.select(summary)
+            // A chat an agent opened is listed under its admin chat, so the app
+            // opens on the top of the tree rather than half-way down it.
+            sidebar.select(SidebarOrder.root(of: summary, in: chatRuntime.summaries))
         } else if sidebar.hasLoadedProjects {
             restoredChat = true
             if isDrawer || traitCollection.userInterfaceIdiom == .phone || opensChatAfterWelcome {

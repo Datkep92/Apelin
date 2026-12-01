@@ -151,5 +151,22 @@ func checkSidebarOrder() throws {
     let childData = try JSONEncoder().encode(adopted.summary)
     let childAgain = try JSONDecoder().decode(ChatSummary.self, from: childData)
     precondition(childAgain.parentID == build.summary.id, "a child keeps the admin chat that opened it")
+    // The app's own launch and a link that names a project open on the top of a
+    // tree, never half-way down it.
+    precondition(SidebarOrder.root(of: adopted.summary, in: [build.summary, docs.summary, adopted.summary]).id == build.summary.id,
+                 "a child's tree starts at the admin chat that opened it")
+    precondition(SidebarOrder.root(of: build.summary, in: [build.summary, adopted.summary]).id == build.summary.id,
+                 "a top row is its own root")
+    precondition(SidebarOrder.root(of: first, in: [first, second]).id == first.id)
+    precondition(SidebarOrder.newestRoot([build.summary, docs.summary, adopted.summary])?.id == build.summary.id,
+                 "the latest one's tree top is what is picked")
+    precondition(SidebarOrder.newestRoot([]) == nil, "an empty project picks nothing")
+    // Two rows naming each other cannot walk for ever.
+    var looped = ChatSummary(id: UUID(), title: "Loop", lastInteraction: at(1))
+    var otherLoop = ChatSummary(id: UUID(), title: "Other", lastInteraction: at(2))
+    looped.parentID = otherLoop.id
+    otherLoop.parentID = looped.id
+    _ = SidebarOrder.root(of: looped, in: [looped, otherLoop])
+    _ = SidebarOrder.root(of: looped, in: [looped])
     print("ok: the sidebar lists conversations by the reader's last message, never by the agent's output")
 }

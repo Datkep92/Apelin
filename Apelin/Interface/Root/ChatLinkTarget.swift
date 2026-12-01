@@ -72,10 +72,8 @@ enum ChatLinkTarget {
               let project = projects.first(where: { $0.projectID.map { sameID($0, id) } ?? false })
               ?? projects.first(where: { $0.name == id })
         else { return nil }
-        let latest = SidebarOrder.newest(
-            runtime.records.values.map(\.summary).filter { $0.projectName == project.name },
-        )
-        return latest.map(Destination.chat) ?? .newChat(project: project.name)
+        let list = runtime.records.values.map(\.summary).filter { $0.projectName == project.name }
+        return SidebarOrder.newestRoot(list).map(Destination.chat) ?? .newChat(project: project.name)
     }
 
     private static func summary(for id: String, in runtime: ChatRuntime) -> ChatSummary? {

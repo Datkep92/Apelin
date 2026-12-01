@@ -23,10 +23,15 @@ enum ChatDeletion {
         case stopAndDelete
     }
 
-    /// The question Delete asks, or nil when it deletes at once.
-    static func confirmation(for chat: ChatSummary, from origin: Origin) -> Confirmation? {
+    /// The question Delete asks, or nil when it deletes at once. An admin chat
+    /// takes the chats its agents opened with it (`ChatRuntime.delete`), so
+    /// deleting one always asks, wherever Delete was chosen.
+    static func confirmation(for chat: ChatSummary, children: Int = 0, from origin: Origin) -> Confirmation? {
         if chat.isWorking {
             return .stopAndDelete
+        }
+        if children > 0 {
+            return .delete
         }
         return origin == .moreMenu ? .delete : nil
     }

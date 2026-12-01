@@ -129,7 +129,7 @@ final class SidebarController: UIViewController {
             return
         }
         project = candidate
-        selectedID = SidebarOrder.newest(chats)?.id
+        selectedID = SidebarOrder.newestRoot(chats)?.id
         // A search reads every project, so switching the open one does not
         // change what the words matched — only the list under the bar does.
         applySnapshot()
@@ -138,6 +138,9 @@ final class SidebarController: UIViewController {
 
     /// The open project's conversations, as the runtime lists them.
     private var chats: [ChatSummary] = []
+    /// The rows the last snapshot showed, so a child row knows whether its
+    /// admin chat is on screen to be indented under.
+    private var shownIDs: Set<UUID> = []
 
     /// What the search field holds. The list shows the conversations of every
     /// project whose title has it and, beside them, the ones that said it
@@ -246,7 +249,11 @@ final class SidebarController: UIViewController {
             }
             content.secondaryTextProperties.color = .secondaryLabel
         }
-        if !activeSection, self.query.isEmpty,
+        // A chat an agent opened is indented under its admin chat, and only
+        // while that row is on screen: a search that leaves the parent out
+        // shows the child as a top row instead.
+        let parentShown = summary?.parentID.map { self.shownIDs.contains($0) } ?? false
+        if !activeSection, self.query.isEmpty, parentShown,
            let parentID = summary?.parentID, let parent = self.chat(parentID)
         {
             // A child row says which admin chat opened it, so a project with
@@ -254,7 +261,7 @@ final class SidebarController: UIViewController {
             content.secondaryText = parent.displayTitle
             content.secondaryTextProperties.color = .secondaryLabel
         }
-        if summary?.parentID != nil {
+        if parentShown {
             content.image = UIImage(systemName: "arrow.turn.down.right")
             content.imageProperties.tintColor = .tertiaryLabel
             content.directionalLayoutMargins.leading = 32
@@ -542,6 +549,7 @@ final class SidebarController: UIViewController {
         let shown = query.isEmpty ? chats : runtime.summaries.filter {
             TextSearch.holds($0.displayTitle, query) || matches[$0.id] != nil
         }
+        shownIDs = Set(shown.map(\.id))
         let order = SidebarOrder.sections(of: shown)
         // Active conversations of another project are listed apart only while
         // there is no search: during one they already join `shown` by name or
@@ -668,7 +676,10 @@ final class SidebarController: UIViewController {
     /// the sidebar when it is nil. One still working is stopped first.
     func delete(_ id: UUID, from origin: ChatDeletion.Origin, presenter: UIViewController? = nil) {
         guard let chat = runtime.records[id]?.summary else { return }
-        guard let confirmation = ChatDeletion.confirmation(for: chat, from: origin) else {
+        // An admin chat takes every chat its agents opened with it, so Delete
+        // asks wherever it was chosen.
+        let children = runtime.records.values.filter { $0.summary.parentID == id }.count
+        guard let confirmation = ChatDeletion.confirmation(for: chat, children: children, from: origin) else {
             delete(id)
             return
         }
@@ -679,7 +690,9 @@ final class SidebarController: UIViewController {
         case .delete:
             presenter.presentConfirmation(
                 title: "Delete Conversation?",
-                message: "“\(name)” and its messages will be deleted. This cannot be undone.",
+                message: children > 0
+                    ? String.LocalizationValue("“\(name)” and the chats it opened will be deleted, with their messages. This cannot be undone.")
+                    : String.LocalizationValue("“\(name)” and its messages will be deleted. This cannot be undone."),
                 confirmTitle: "Delete",
                 destructive: true,
                 onConfirm: onConfirm,
@@ -687,7 +700,9 @@ final class SidebarController: UIViewController {
         case .stopAndDelete:
             presenter.presentConfirmation(
                 title: "Delete Conversation?",
-                message: "“\(name)” is still working. It will be stopped, then deleted with its messages. This cannot be undone.",
+                message: children > 0
+                    ? String.LocalizationValue("“\(name)” is still working. It will be stopped, then deleted with the chats it opened and their messages. This cannot be undone.")
+                    : String.LocalizationValue("“\(name)” is still working. It will be stopped, then deleted with its messages. This cannot be undone."),
                 confirmTitle: "Stop and Delete",
                 destructive: true,
                 onConfirm: onConfirm,
@@ -922,7 +937,10 @@ extension SidebarController: UITableViewDelegate {
         leadingSwipeActionsConfigurationForRowAt indexPath: IndexPath,
     ) -> UISwipeActionsConfiguration? {
         guard let id = dataSource.itemIdentifier(for: indexPath), let chat = chat(id) else { return nil }
-        return UISwipeActionsConfiguration(actions: ChatRowAction.leadingSwipe(for: chat).map { swipeAction($0, for: id) })
+        let actions = ChatRowAction.leadingSwipe(for: chat).map { swipeAction($0, for: id) }
+        // no action at all, rather than an empty configuration, which would
+        // still reserve the swipe for a row that offers nothing
+        return actions.isEmpty ? nil : UISwipeActionsConfiguration(actions: actions)
     }
 
     /// Never nil, which would put UIKit's default Delete on the row, one

@@ -188,7 +188,9 @@ final class ChatRuntime {
                 self.onChange?()
                 log.info("startup: reconcile done in \(String(describing: clock.now - reconcileStart))")
                 // An older child row has no parent saved: the live session says
-                // which one opened it, so the tree is repaired on launch.
+                // which one opened it, so the tree is repaired on launch. A pin
+                // means nothing under an admin chat, which is where the list
+                // puts it, so it goes.
                 for session in live {
                     guard let parentSessionID = session.parentSessionID,
                           let child = self.records.values.first(where: { $0.sessionID == session.sessionID }),
@@ -196,7 +198,18 @@ final class ChatRuntime {
                           let parent = self.records.values.first(where: { $0.sessionID == parentSessionID })
                     else { continue }
                     self.records[child.summary.id]?.summary.parentID = parent.summary.id
+                    self.records[child.summary.id]?.summary.isPinned = false
                     self.changed(child.summary.id)
+                }
+                // A parent that is no longer saved would leave its child
+                // pointing nowhere: the child is a root again, listed on its own.
+                let known = Set(self.records.keys)
+                let orphaned = self.records.values
+                    .filter { $0.summary.parentID.map { !known.contains($0) } ?? false }
+                    .map(\.summary.id)
+                for id in orphaned {
+                    self.records[id]?.summary.parentID = nil
+                    self.changed(id)
                 }
                 for session in live {
                     self.adopt(ChatAdoption.record(session: session, records: Array(self.records.values)))

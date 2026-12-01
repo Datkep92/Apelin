@@ -37,6 +37,27 @@ enum SidebarOrder {
         newestFirst(chats).first
     }
 
+    /// The admin chat `chat` sits under, or itself when it tops its tree. A
+    /// saved link that names one further down opens on the top.
+    static func root(of chat: ChatSummary, in chats: [ChatSummary]) -> ChatSummary {
+        let byID = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var current = chat
+        var seen: Set<UUID> = [current.id]
+        while let parentID = current.parentID,
+              let parent = byID[parentID],
+              seen.insert(parentID).inserted
+        {
+            current = parent
+        }
+        return current
+    }
+
+    /// The conversation a project opens on: the latest one's tree top, so the
+    /// first row of the list is what is picked.
+    static func newestRoot(_ chats: [ChatSummary]) -> ChatSummary? {
+        newest(chats).map { root(of: $0, in: chats) }
+    }
+
     /// `chats` as the sidebar lists them, by the days of `calendar`. A chat an
     /// agent opened follows the admin chat that opened it, under the same
     /// heading, so a project with several admins reads as a tree.

@@ -40,14 +40,25 @@ func checkChatDeletion() {
     precondition(ChatRowAction.menu(for: pinnedUntitled) == [.unpin, .delete], "a pinned one unpins")
     precondition(ChatRowAction.leadingSwipe(for: pinnedUntitled) == [.unpin])
     precondition(ChatRowAction.leadingSwipe(for: untitled) == [.pin])
+    // Pinning orders the top-level list, where a chat an agent opened does not
+    // sit: its place is its admin chat's.
+    precondition(ChatRowAction.leadingSwipe(for: adopted).isEmpty, "a chat an agent opened offers no pin")
+    precondition(ChatRowAction.menu(for: adopted) == [.delete], "nor in its long press")
 
     var working = named.summary
     working.isWorking = true
     precondition(ChatDeletion.confirmation(for: named.summary, from: .sidebarRow) == nil, "a row at rest deletes at once")
     precondition(ChatDeletion.confirmation(for: untitled, from: .sidebarRow) == nil)
+    precondition(ChatDeletion.confirmation(for: untitled, children: 0, from: .sidebarRow) == nil)
     precondition(ChatDeletion.confirmation(for: named.summary, from: .moreMenu) == .delete, "the More menu always asks")
     precondition(ChatDeletion.confirmation(for: untitled, from: .moreMenu) == .delete)
     precondition(ChatDeletion.confirmation(for: working, from: .sidebarRow) == .stopAndDelete, "a working one is stopped first")
     precondition(ChatDeletion.confirmation(for: working, from: .moreMenu) == .stopAndDelete)
+    // An admin chat takes the chats its agents opened with it, so a row at rest
+    // asks too, and one still working is stopped before any of them goes.
+    precondition(ChatDeletion.confirmation(for: named.summary, children: 1, from: .sidebarRow) == .delete)
+    precondition(ChatDeletion.confirmation(for: untitled, children: 3, from: .sidebarRow) == .delete)
+    precondition(ChatDeletion.confirmation(for: working, children: 2, from: .sidebarRow) == .stopAndDelete)
+    precondition(ChatDeletion.confirmation(for: working, children: 0, from: .sidebarRow) == .stopAndDelete)
     print("ok: every conversation offers Delete, and one still working is stopped first")
 }

@@ -10,9 +10,12 @@ enum ChatRowAction: Equatable {
     case fork
     case delete
 
-    /// The leading swipe: Pin, or Unpin for a pinned one.
+    /// The leading swipe: Pin, or Unpin for a pinned one — and nothing for a
+    /// chat an agent opened, whose place is its admin chat's, not a pin's
+    /// (`SidebarOrder`).
     static func leadingSwipe(for chat: ChatSummary) -> [ChatRowAction] {
-        [chat.isPinned ? .unpin : .pin]
+        guard chat.parentID == nil else { return [] }
+        return [chat.isPinned ? .unpin : .pin]
     }
 
     /// The trailing swipe, from the row's edge in: Delete, and Stop beside
