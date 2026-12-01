@@ -745,8 +745,14 @@ final class ChatController: UIViewController {
         var displayItems = items
         let isWorking = chat?.isWorking ?? false
         let hasApproval = items.contains { $0.role.needsApproval }
+        // A message the reader just sent has not been taken up yet, so the
+        // previous question's reply buttons must not come back for it.
+        let isSending = chat.map { !(runtime.records[$0.id]?.sending ?? []).isEmpty } ?? false
+        // Only the assistant message that is still the last word gets reply buttons.
+        let lastMeaningfulIsAssistant = items.last(where: { !$0.role.isApproval })?.role == .assistant
         var replies: [String] = []
-        if !isWorking && !hasApproval, let index = items.lastIndex(where: { $0.role == .assistant }) {
+        if !isWorking && !hasApproval && !isSending && lastMeaningfulIsAssistant,
+           let index = items.lastIndex(where: { $0.role == .assistant }) {
             var text = items[index].text
             let markerPattern = #"\[\[\s*replies:\s*(.+?)\s*\]\]"#
             if let range = text.range(of: markerPattern, options: .regularExpression) {
