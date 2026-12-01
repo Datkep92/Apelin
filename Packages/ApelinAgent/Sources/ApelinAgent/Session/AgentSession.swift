@@ -1158,10 +1158,18 @@ public actor AgentSession {
                 let isRateLimited = spentWords.contains { lowered.contains($0) }
                     || containsWholeCode("429", in: lowered)
                     || containsWholeCode("402", in: lowered)
-                let message = isRateLimited
-                    ? "Rate limit / quota reached for this model. Try again, or switch models."
-                    : (assistant.errorMessage.map(ErrorDescription.localized)
-                        ?? "The model provider returned an error. Try again.")
+                let message: String
+                if ImageRefusal.matches(raw) {
+                    // The model reads text only, and the reader's image is the
+                    // reason: the provider's own sentence says nothing about
+                    // what to do with it.
+                    message = ImageRefusal.message
+                } else if isRateLimited {
+                    message = "Rate limit / quota reached for this model. Try again, or switch models."
+                } else {
+                    message = assistant.errorMessage.map(ErrorDescription.localized)
+                        ?? "The model provider returned an error. Try again."
+                }
                 await record(.error(message: message))
                 await record(.modelFailed(message: message, choice: runChoice))
             }
